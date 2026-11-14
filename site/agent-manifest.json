@@ -1,0 +1,72 @@
+{
+  "brand": "Wind Tunnel for Agentic Websites",
+  "networks": [
+    {
+      "name": "wind_tunnel",
+      "front_man": "conductor",
+      "hocon": "./wind_tunnel.network.json",
+      "description": "Paste the address of an agentic website and I will send 20 synthetic visitors at it, show you who broke what, and propose a patch.",
+      "tags": ["agentified-website", "testing"],
+      "sample_queries": [
+        "Test the guesthouse demo.",
+        "Run the crowd on the site I just loaded.",
+        "Fix what failed and run the same visitors again.",
+        "Export the report."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "The tunnel calls no partner sites. It fetches the public files of the target the owner pastes, and nothing else."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "wind_tunnel",
+    "front_man": "conductor",
+    "available": false,
+    "reason": "This is a static site; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0b6e8a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "wind_tunnel",
+        "front_man": "conductor",
+        "aliases": ["wind_tunnel", "conductor"],
+        "url": "wind_tunnel"
+      }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "agentTools": [
+      "load_target",
+      "get_status",
+      "run_crowd",
+      "propose_patch",
+      "apply_patch_and_rerun",
+      "export_report"
+    ]
+  }
+}

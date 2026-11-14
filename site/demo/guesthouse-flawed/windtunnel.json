@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "simulator": "../guesthouse/sim.js",
+  "data": {
+    "catalog": "../guesthouse/catalog.json",
+    "facts": "../guesthouse/facts.json"
+  }
+}

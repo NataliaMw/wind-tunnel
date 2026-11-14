@@ -1,0 +1,15 @@
+{
+  "name": "wind-tunnel-for-agentic-websites",
+  "version": "0.1.0",
+  "description": "A static agentic website that tests other agentic websites with a crowd of synthetic visitors before real ones arrive.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test test/",
+    "build:network": "node scripts/build-network.mjs",
+    "build:demo": "node scripts/extract-guesthouse-fixtures.mjs && node scripts/make-flawed-demo.mjs"
+  }
+}

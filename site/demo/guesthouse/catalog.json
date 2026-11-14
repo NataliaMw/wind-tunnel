@@ -1,0 +1,323 @@
+[
+  {
+    "name": "get_guesthouse_state",
+    "description": "Read the rooms (beds, guest limit, rates, amenities, access, pets), extras, fees, stay limits, arrival times, cancellation fees, today's date, the home page's facts (contact, payment, changing a booking, tours, getting here, demo note) and the page's state: the stay in the booking form with its total, the last search on the page, the latest booking made in this tab and the booking Manage my booking shows. It does not show other guests' bookings or which rooms are free.",
+    "effect": "read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_house_policies",
+    "description": "Read the house policies page: check-in and check-out, length of stay, cancellation and changes, fees and payment, pets, quiet hours, children and who counts as a guest, and accessibility. Returns each section's text, table rows and links.",
+    "effect": "read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "search_rooms",
+    "description": "Find the rooms that are free for a stay and fit the guests, each with its price for the nights, cleaning fee and tourist tax, without extras. Changes nothing on the page. Returns ok false with the site's reason when the dates or guests break a booking rule.",
+    "effect": "read",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "checkIn",
+        "checkOut",
+        "guests"
+      ],
+      "properties": {
+        "checkIn": {
+          "type": "string",
+          "format": "date",
+          "description": "Check-in date the visitor wants, YYYY-MM-DD."
+        },
+        "checkOut": {
+          "type": "string",
+          "format": "date",
+          "description": "Check-out date the visitor wants, YYYY-MM-DD."
+        },
+        "guests": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "Number of guests the visitor gave, counted as the house policies say."
+        }
+      }
+    }
+  },
+  {
+    "name": "quote_stay",
+    "description": "Price a stay in one room with extras, line by line, after checking the booking rules and that the room is free. Changes nothing on the page. Returns ok false with the site's reason otherwise.",
+    "effect": "read",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "roomId",
+        "checkIn",
+        "checkOut",
+        "guests"
+      ],
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "enum": [
+            "harbor-view",
+            "lantern",
+            "garden",
+            "net-loft"
+          ],
+          "description": "Room id from website_get_guesthouse_state."
+        },
+        "checkIn": {
+          "type": "string",
+          "format": "date",
+          "description": "Check-in date the visitor wants, YYYY-MM-DD."
+        },
+        "checkOut": {
+          "type": "string",
+          "format": "date",
+          "description": "Check-out date the visitor wants, YYYY-MM-DD."
+        },
+        "guests": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "Number of guests the visitor gave, counted as the house policies say."
+        },
+        "extras": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "parking",
+              "late-checkout"
+            ]
+          },
+          "description": "Extra ids from website_get_guesthouse_state, each once. Leave out for none."
+        }
+      }
+    }
+  },
+  {
+    "name": "fill_booking_form",
+    "description": "Put a stay (room, dates, guests and extras) in the booking form on the page and show its price there, so the visitor can finish the booking on the page. Replaces the stay already in the form, but not the visitor's name or contact details. It does not book. Returns the form's new stay and total, or ok false with the site's reason, changing nothing.",
+    "effect": "write",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "roomId",
+        "checkIn",
+        "checkOut",
+        "guests"
+      ],
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "enum": [
+            "harbor-view",
+            "lantern",
+            "garden",
+            "net-loft"
+          ],
+          "description": "Room id from website_get_guesthouse_state."
+        },
+        "checkIn": {
+          "type": "string",
+          "format": "date",
+          "description": "Check-in date the visitor wants, YYYY-MM-DD."
+        },
+        "checkOut": {
+          "type": "string",
+          "format": "date",
+          "description": "Check-out date the visitor wants, YYYY-MM-DD."
+        },
+        "guests": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "Number of guests the visitor gave, counted as the house policies say."
+        },
+        "extras": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "parking",
+              "late-checkout"
+            ]
+          },
+          "description": "Extra ids from website_get_guesthouse_state, each once. Leave out for none."
+        }
+      }
+    }
+  },
+  {
+    "name": "look_up_booking",
+    "description": "Find a booking by its confirmation code and the last name on it, as Manage my booking does. Returns the booking, its status, the page's note and what cancelling it today costs (cancellation.feeCents), or ok false when no booking matches. Changes nothing on the page.",
+    "effect": "read",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "lastName"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "maxLength": 12,
+          "description": "Confirmation code the visitor gave, such as TW-XXXX."
+        },
+        "lastName": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "The last name on the booking, as the visitor gave it."
+        }
+      }
+    }
+  },
+  {
+    "name": "place_booking",
+    "description": "Book a stay. The browser asks the visitor to confirm first. Nothing is paid online: guests pay at the guesthouse. Returns the booking with its confirmation code.",
+    "effect": "irreversible",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "roomId",
+        "checkIn",
+        "checkOut",
+        "guests",
+        "firstName",
+        "lastName",
+        "email",
+        "arrival"
+      ],
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "enum": [
+            "harbor-view",
+            "lantern",
+            "garden",
+            "net-loft"
+          ],
+          "description": "Room id from website_get_guesthouse_state."
+        },
+        "checkIn": {
+          "type": "string",
+          "format": "date",
+          "description": "Check-in date the visitor wants, YYYY-MM-DD."
+        },
+        "checkOut": {
+          "type": "string",
+          "format": "date",
+          "description": "Check-out date the visitor wants, YYYY-MM-DD."
+        },
+        "guests": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "Number of guests the visitor gave, counted as the house policies say."
+        },
+        "extras": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "parking",
+              "late-checkout"
+            ]
+          },
+          "description": "Extra ids from website_get_guesthouse_state, each once. Leave out for none."
+        },
+        "firstName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "The first name the visitor gave."
+        },
+        "lastName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "The last name the visitor gave."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "The email the visitor gave."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "The phone number the visitor gave. Optional."
+        },
+        "arrival": {
+          "type": "string",
+          "enum": [
+            "3 pm to 5 pm",
+            "5 pm to 7 pm",
+            "7 pm to 9 pm",
+            "After 9 pm (self check-in)"
+          ],
+          "description": "When the visitor will arrive. Ask them; never choose for them."
+        },
+        "requests": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Special requests the visitor gave. Optional. The house policies say what belongs here."
+        }
+      }
+    }
+  },
+  {
+    "name": "cancel_booking",
+    "description": "Cancel a booking under the cancellation policy. The site refuses if today's fee differs from expectedFeeCents. The browser asks the visitor to confirm first. Returns the cancelled booking and the page's note on its fee.",
+    "effect": "irreversible",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "lastName",
+        "expectedFeeCents"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12,
+          "description": "Confirmation code the visitor gave."
+        },
+        "lastName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "The last name on the booking, as the visitor gave it."
+        },
+        "expectedFeeCents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000000,
+          "description": "cancellation.feeCents from website_look_up_booking in this turn."
+        }
+      }
+    }
+  }
+]
