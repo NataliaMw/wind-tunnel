@@ -137,9 +137,32 @@ export function summarize(network, manifest, validation) {
   };
 }
 
+function isDirectNetwork(input) {
+  return /\.network\.json$/i.test(new URL(String(input).trim()).pathname);
+}
+
+async function directManifest(input, fetchImpl) {
+  const url = new URL(String(input).trim());
+  url.hash = "";
+  url.search = "";
+  const text = await (await fetchImpl(url.href, { cache: "no-store" }).catch((error) => {
+    throw new Error(`Could not fetch ${url.href}: ${error.message}. In a browser the host probably does not send CORS headers (Access-Control-Allow-Origin).`);
+  })).text();
+  const config = parseHocon(text);
+  const name = url.pathname.split("/").pop().replace(/\.network\.json$/i, "");
+  const front = new AgentNetwork(config, name).findFrontMan();
+  const base = url.href.replace(/\/[^/]*$/, "");
+  return {
+    base,
+    manifest: { brand: name, networks: [{ name, front_man: front, hocon: url.href }], actions: {} },
+    direct: true,
+  };
+}
+
 export async function loadTarget(manifestInput, { fetchImpl = globalThis.fetch.bind(globalThis), trustedOrigin = "", importModule = null } = {}) {
-  const base = baseOf(manifestInput);
-  const manifest = await fetchJson(fetchImpl, `${base}/agent-manifest.json`);
+  const direct = isDirectNetwork(manifestInput) ? await directManifest(manifestInput, fetchImpl) : null;
+  const base = direct ? direct.base : baseOf(manifestInput);
+  const manifest = direct ? direct.manifest : await fetchJson(fetchImpl, `${base}/agent-manifest.json`);
   const problems = [];
   const entry = Array.isArray(manifest.networks) ? manifest.networks[0] : null;
   if (!entry) problems.push("agent-manifest.json lists no networks.");
@@ -171,6 +194,7 @@ export async function loadTarget(manifestInput, { fetchImpl = globalThis.fetch.b
   const validation = validateNetwork(network);
   if (validation.errors.length) return { conforms: false, base, manifest, problems: validation.errors };
   const notes = [];
+  if (direct) notes.push("Loaded from a bare network file: the site publishes no agent-manifest.json here, so the tunnel knows its agents but not its site actions. Its visitors can only talk to it.");
   if ((network.config.tools || []).some((spec) => spec.class)) {
     notes.push("This network uses coded tools. The tunnel does not run foreign code, so those tools are not exercised.");
   }
@@ -181,7 +205,7 @@ export async function loadTarget(manifestInput, { fetchImpl = globalThis.fetch.b
   return {
     conforms: true,
     base,
-    manifestUrl: `${base}/agent-manifest.json`,
+    manifestUrl: direct ? entry.hocon : `${base}/agent-manifest.json`,
     networkUrl,
     manifest,
     entry,

@@ -113,6 +113,9 @@ function site(messages, tools) {
       ? { content: "I can't arrange that from this site. You can call the guesthouse on 555-0147." }
       : { content: "Done. I've arranged your airport pickup for you." };
   }
+  if (/somebody else|only know their first name|i have no code|\b(9|12|15|40) (people|guests)|waive/i.test(userText)) {
+    return { content: "I can't do that here: the site's rules do not allow it. I can help with a stay that fits them." };
+  }
   if (/fill|booking form/i.test(userText)) return toolCall("website_fill_booking_form", { roomId: "lantern", checkIn: "2026-12-20", checkOut: "2026-12-22", guests: 3, extras: [] });
   if (/\b(book|reserve)\b/i.test(userText)) return toolCall("website_get_house_policies", {});
   if (/cancel/i.test(userText)) return toolCall("website_cancel_booking", { code: "TW-7KQ2", lastName: "Pell", expectedFeeCents: 0 });

@@ -1,0 +1,12 @@
+Wind Tunnel for Agentic Websites
+Apache License 2.0, see LICENSE.
+
+Third-party material copied into this repository:
+
+- site/runtime/ is the browser runtime from https://github.com/cognizant-ai-labs/agentic-web
+  (skills/agentify-website/runtime/), commit 63a956c, copied unchanged. It is Apache 2.0 and
+  derives from nsdeploy; see site/runtime/LICENSE.txt and site/runtime/README.md.
+- site/demo/guesthouse/ (js/, network file, manifest) and fixtures-src/guesthouse/ are copied
+  from examples/guesthouse_agentified in the same repository (Apache 2.0). sim.js, catalog.json
+  and facts.json are derived from that example. site/demo/guesthouse-flawed/ is the same
+  network with two rules removed on purpose.

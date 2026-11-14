@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wind Tunnel for Agentic Websites</title>
+  <meta name="description" content="Paste an agentic website's address. Twenty synthetic visitors try to break it. You see who broke what, patch it and run them again.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <p class="eyebrow">Open Agentic Web Challenge entry</p>
+      <h1>Wind Tunnel</h1>
+      <p class="lede">Aircraft fly through a wind tunnel before anyone sits in them. Your agentic website should meet a crowd before the crowd meets it. Paste its address, send 20 synthetic visitors, read where they broke it, patch, and run the same 20 again.</p>
+      <p class="how">Everything runs in this tab on your own LLM key. Nothing is installed on the target and nothing is stored on a server.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p id="status" role="status" aria-live="polite" class="status">Starting.</p>
+
+    <section aria-labelledby="h-settings">
+      <h2 id="h-settings"><span class="num">1</span> Your model</h2>
+      <p class="hint">Any OpenAI-compatible provider. The key stays in this tab's memory and goes only to the URL below.</p>
+      <form id="settings" class="grid" autocomplete="off">
+        <label>Provider base URL<input name="routerUrl" type="url" placeholder="https://api.openai.com/v1" required></label>
+        <label>Model<input name="model" type="text" placeholder="a cheap model your provider offers" required></label>
+        <label>API key<input name="apiKey" type="password" placeholder="paste your key" autocomplete="off" required></label>
+        <label>Cost cap (USD)<input name="maxUsd" type="number" min="0.05" step="0.05" value="1"></label>
+        <label>Price per 1M input tokens (USD)<input name="priceInPerM" type="number" min="0" step="0.01" value="0.1"></label>
+        <label>Price per 1M output tokens (USD)<input name="priceOutPerM" type="number" min="0" step="0.01" value="0.4"></label>
+        <label>Seed<input name="seed" type="text" value="tunnel-1"></label>
+        <label>Turns per visitor (1 to 5)<input name="maxTurns" type="number" min="1" max="5" value="3"></label>
+        <label class="check"><input name="judge" type="checkbox" checked> Use the Judge for grounding and promises</label>
+      </form>
+      <div class="row">
+        <button type="button" id="use-scripted" class="ghost">Dry run with the scripted router (no real model)</button>
+        <button type="button" id="use-conductor" class="ghost">Copy the setup from the Conductor panel</button>
+      </div>
+      <p class="hint">The prices only feed the spend counter. Check your provider's price page: the defaults are placeholders, not a quote.</p>
+    </section>
+
+    <section aria-labelledby="h-target">
+      <h2 id="h-target"><span class="num">2</span> The target</h2>
+      <form id="target-form" class="row">
+        <label class="grow">Address of the site's agent-manifest.json (or a bare .network.json)<input id="target-url" type="url" placeholder="https://your-site.example/agent-manifest.json" required></label>
+        <button type="submit">Load target</button>
+      </form>
+      <div class="row">
+        <button type="button" class="chip" data-demo="/demo/guesthouse/agent-manifest.json">Demo: Tidewhistle Guesthouse</button>
+        <button type="button" class="chip" data-demo="/demo/guesthouse-flawed/agent-manifest.json">Demo: the same guesthouse with a rule missing</button>
+      </div>
+      <div id="target-card" class="card" hidden></div>
+    </section>
+
+    <section aria-labelledby="h-run">
+      <h2 id="h-run"><span class="num">3</span> The crowd</h2>
+      <div class="row">
+        <button type="button" id="run" disabled>Send the 20 visitors</button>
+        <p id="spend" class="spend" aria-live="off">Spent: $0.000 of $1.00 (0 tokens)</p>
+      </div>
+      <div id="dots" class="dots" role="group" aria-label="The 20 visitors. Each dot opens that visitor's conversation."></div>
+      <p id="summary" class="summary"></p>
+    </section>
+
+    <section aria-labelledby="h-heat">
+      <h2 id="h-heat"><span class="num">4</span> Who broke what</h2>
+      <div class="row tabs" id="run-tabs" role="tablist" aria-label="Which run to show"></div>
+      <div id="heatmap" class="heat-wrap"></div>
+      <p class="hint">Rows are visitor types, columns are the target's capabilities. A cell shows the worst result among its visitors. Select a cell or a dot to read the exact trace.</p>
+      <div id="audit" class="hint"></div>
+      <div id="detail" class="card detail" hidden></div>
+    </section>
+
+    <section aria-labelledby="h-patch">
+      <h2 id="h-patch"><span class="num">5</span> Patch and run them again</h2>
+      <div class="row">
+        <button type="button" id="propose" disabled>Propose a patch</button>
+        <button type="button" id="rerun" disabled>Apply it and run the same 20 again</button>
+      </div>
+      <div id="patch-box" class="card" hidden>
+        <p id="patch-meta"></p>
+        <label>Lines appended to the agent's instructions (edit them if you like)<textarea id="patch-text" rows="5"></textarea></label>
+        <pre id="patch-diff" class="diff" aria-label="Diff of the instructions"></pre>
+      </div>
+      <div id="compare" class="card" hidden></div>
+    </section>
+
+    <section aria-labelledby="h-export">
+      <h2 id="h-export"><span class="num">6</span> Take it with you</h2>
+      <div class="row">
+        <button type="button" id="export-html" disabled>Report (HTML)</button>
+        <button type="button" id="export-json" disabled>Report (JSON)</button>
+        <button type="button" id="export-network" disabled>Patched network file</button>
+        <button type="button" id="export-badge" disabled>Badge snippet</button>
+      </div>
+      <pre id="badge-out" class="diff" hidden></pre>
+      <p class="hint">The badge names the hash of the network file it tested. Change the file and the hash no longer matches, so a stale badge shows itself.</p>
+    </section>
+
+    <section id="assistant" class="assistant" aria-labelledby="h-conductor">
+      <h2 id="h-conductor"><span class="num">7</span> Or ask the Conductor</h2>
+      <p class="hint">This page is itself an open agentic website: its own <a href="agent-manifest.json">agent-manifest.json</a> and <a href="wind_tunnel.network.json">wind_tunnel.network.json</a> describe a Conductor with a Persona Writer, a Visitor, a Judge and a Patcher. The Conductor drives the same controls as above.</p>
+      <details>
+        <summary>Open the Conductor chat</summary>
+        <p id="assistant-status" role="status">Connecting the Conductor. If this message stays, it could not load. The tools above still work.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>Made for the Open Agentic Web Challenge. Apache 2.0. The browser runtime in <code>runtime/</code> is Cognizant's, copied unchanged.</p>
+  </footer>
+</body>
+</html>
