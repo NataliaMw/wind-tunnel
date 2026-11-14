@@ -1,5 +1,3 @@
-# Wind Tunnel for Agentic Websites. Source of truth for wind_tunnel.network.json.
-# Build: node scripts/build-network.mjs
 {
     "metadata": {
         "description": "Paste the address of an agentic website. The tunnel sends 20 synthetic visitors at it, shows who broke what, proposes a patch and runs them again.",
