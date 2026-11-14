@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "test": "node --test test/*.test.mjs",
+    "build:rehearsal": "node scripts/build-rehearsal.mjs",
     "build:network": "node scripts/build-network.mjs",
     "build:demo": "node scripts/extract-guesthouse-fixtures.mjs && node scripts/make-flawed-demo.mjs"
   }

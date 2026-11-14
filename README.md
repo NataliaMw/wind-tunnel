@@ -1,4 +1,4 @@
-# Wind Tunnel for Agentic Websites
+# Trama: a wind tunnel for agentic websites
 
 A wind tunnel does one thing: it blows controlled stress over a design before anyone sits in it. This is that, for agentic websites.
 
@@ -92,3 +92,7 @@ The Engine setup relies on fields of the runtime's `Engine` (`top`, `actions`, `
 ## License
 
 Apache 2.0, see `LICENSE` and `NOTICE`.
+
+## The Trama interface
+
+The page is a toquilla-style crown woven live from the run: capabilities are the warp, visitors are rings of weft, failures are dropped stitches with a red tie. See `docs/ART-DIRECTION.md`. With no key the first run is a cached scripted rehearsal and is labelled as one. `npm run build:rehearsal` refreshes it.

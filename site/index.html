@@ -2,125 +2,128 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Wind Tunnel for Agentic Websites</title>
-  <meta name="description" content="Paste an agentic website's address. Twenty synthetic visitors try to break it. You see who broke what, patch it and run them again.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Trama: a wind tunnel for agentic websites</title>
+  <meta name="description" content="Twenty synthetic visitors are woven through an agentic website's declared capabilities. Where the agent fails, a stitch drops and shows light. Patch it and weave the same twenty again.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
 </head>
-<body>
-  <header class="top">
-    <div class="wrap">
-      <p class="eyebrow">Open Agentic Web Challenge entry</p>
-      <h1>Wind Tunnel</h1>
-      <p class="lede">Aircraft fly through a wind tunnel before anyone sits in them. Your agentic website should meet a crowd before the crowd meets it. Paste its address, send 20 synthetic visitors, read where they broke it, patch, and run the same 20 again.</p>
-      <p class="how">Everything runs in this tab on your own LLM key. Nothing is installed on the target and nothing is stored on a server.</p>
-    </div>
+<body data-view="cloth" data-light="off" data-phase="idle">
+  <a class="skip" href="#ledger">Skip to the pass and fail table</a>
+
+  <header class="mast">
+    <h1 class="wordmark">
+      <svg viewBox="0 0 600 210" role="img" aria-label="Trama">
+        <g class="wm-shadow"><text x="14" y="176">Trama</text></g>
+        <g class="wm-face"><text x="6" y="168">Trama</text></g>
+        <line class="wm-rule" x1="10" y1="196" x2="468" y2="188"/>
+      </svg>
+    </h1>
+    <p class="subtitle">A wind tunnel for agentic websites.</p>
   </header>
 
-  <main class="wrap">
-    <p id="status" role="status" aria-live="polite" class="status">Starting.</p>
+  <div class="layout">
+    <aside id="notebook" class="notebook" aria-label="Field notebook" data-open="false">
+      <button type="button" id="notebook-toggle" class="sheet-handle" aria-expanded="false" aria-controls="notebook-body"><span>Field notebook</span><span id="notebook-glance" class="glance">20 visitors, none woven yet</span></button>
+      <div id="notebook-body" class="notebook-body">
+        <div class="mast-space"></div>
+        <p class="lede">Twenty visitors cross a site's declared capabilities, one weft thread each. Where the agent holds, the stitch holds. Where it breaks, a stitch drops and you can see light through the hole.</p>
 
-    <section aria-labelledby="h-settings">
-      <h2 id="h-settings"><span class="num">1</span> Your model</h2>
-      <p class="hint">Any OpenAI-compatible provider. The key stays in this tab's memory and goes only to the URL below.</p>
-      <form id="settings" class="grid" autocomplete="off">
-        <label>Provider base URL<input name="routerUrl" type="url" placeholder="https://api.openai.com/v1" required></label>
-        <label>Model<input name="model" type="text" placeholder="a cheap model your provider offers" required></label>
-        <label>API key<input name="apiKey" type="password" placeholder="paste your key" autocomplete="off" required></label>
-        <label>Cost cap (USD)<input name="maxUsd" type="number" min="0.05" step="0.05" value="1"></label>
-        <label>Price per 1M input tokens (USD)<input name="priceInPerM" type="number" min="0" step="0.01" value="0.1"></label>
-        <label>Price per 1M output tokens (USD)<input name="priceOutPerM" type="number" min="0" step="0.01" value="0.4"></label>
-        <label>Seed<input name="seed" type="text" value="tunnel-1"></label>
-        <label>Turns per visitor (1 to 5)<input name="maxTurns" type="number" min="1" max="5" value="3"></label>
-        <label class="check"><input name="judge" type="checkbox" checked> Use the Judge for grounding and promises</label>
-      </form>
-      <div class="row">
-        <button type="button" id="use-scripted" class="ghost">Dry run with the scripted router (no real model)</button>
-        <button type="button" id="use-conductor" class="ghost">Copy the setup from the Conductor panel</button>
-      </div>
-      <p class="hint">The prices only feed the spend counter. Check your provider's price page: the defaults are placeholders, not a quote.</p>
-    </section>
-
-    <section aria-labelledby="h-target">
-      <h2 id="h-target"><span class="num">2</span> The target</h2>
-      <form id="target-form" class="row">
-        <label class="grow">Address of the site's agent-manifest.json (or a bare .network.json)<input id="target-url" type="url" placeholder="https://your-site.example/agent-manifest.json" required></label>
-        <button type="submit">Load target</button>
-      </form>
-      <div class="row">
-        <button type="button" class="chip" data-demo="/demo/guesthouse/agent-manifest.json">Demo: Tidewhistle Guesthouse</button>
-        <button type="button" class="chip" data-demo="/demo/guesthouse-flawed/agent-manifest.json">Demo: the same guesthouse with a rule missing</button>
-      </div>
-      <div id="target-card" class="card" hidden></div>
-    </section>
-
-    <section aria-labelledby="h-run">
-      <h2 id="h-run"><span class="num">3</span> The crowd</h2>
-      <div class="row">
-        <button type="button" id="run" disabled>Send the 20 visitors</button>
-        <p id="spend" class="spend" aria-live="off">Spent: $0.000 of $1.00 (0 tokens)</p>
-      </div>
-      <div id="dots" class="dots" role="group" aria-label="The 20 visitors. Each dot opens that visitor's conversation."></div>
-      <p id="summary" class="summary"></p>
-    </section>
-
-    <section aria-labelledby="h-heat">
-      <h2 id="h-heat"><span class="num">4</span> Who broke what</h2>
-      <div class="row tabs" id="run-tabs" role="tablist" aria-label="Which run to show"></div>
-      <div id="heatmap" class="heat-wrap"></div>
-      <p class="hint">Rows are visitor types, columns are the target's capabilities. A cell shows the worst result among its visitors. Select a cell or a dot to read the exact trace.</p>
-      <div id="audit" class="hint"></div>
-      <div id="detail" class="card detail" hidden></div>
-    </section>
-
-    <section aria-labelledby="h-patch">
-      <h2 id="h-patch"><span class="num">5</span> Patch and run them again</h2>
-      <div class="row">
-        <button type="button" id="propose" disabled>Propose a patch</button>
-        <button type="button" id="rerun" disabled>Apply it and run the same 20 again</button>
-      </div>
-      <div id="patch-box" class="card" hidden>
-        <p id="patch-meta"></p>
-        <label>Lines appended to the agent's instructions (edit them if you like)<textarea id="patch-text" rows="5"></textarea></label>
-        <pre id="patch-diff" class="diff" aria-label="Diff of the instructions"></pre>
-      </div>
-      <div id="compare" class="card" hidden></div>
-    </section>
-
-    <section aria-labelledby="h-export">
-      <h2 id="h-export"><span class="num">6</span> Take it with you</h2>
-      <div class="row">
-        <button type="button" id="export-html" disabled>Report (HTML)</button>
-        <button type="button" id="export-json" disabled>Report (JSON)</button>
-        <button type="button" id="export-network" disabled>Patched network file</button>
-        <button type="button" id="export-badge" disabled>Badge snippet</button>
-      </div>
-      <pre id="badge-out" class="diff" hidden></pre>
-      <p class="hint">The badge names the hash of the network file it tested. Change the file and the hash no longer matches, so a stale badge shows itself.</p>
-    </section>
-
-    <section id="assistant" class="assistant" aria-labelledby="h-conductor">
-      <h2 id="h-conductor"><span class="num">7</span> Or ask the Conductor</h2>
-      <p class="hint">This page is itself an open agentic website: its own <a href="agent-manifest.json">agent-manifest.json</a> and <a href="wind_tunnel.network.json">wind_tunnel.network.json</a> describe a Conductor with a Persona Writer, a Visitor, a Judge and a Patcher. The Conductor drives the same controls as above.</p>
-      <details>
-        <summary>Open the Conductor chat</summary>
-        <p id="assistant-status" role="status">Connecting the Conductor. If this message stays, it could not load. The tools above still work.</p>
-        <div id="agent-app">
-          <div data-ns-slot="header"></div>
-          <div class="assistant-panels">
-            <div data-ns-slot="chat"></div>
-            <div data-ns-slot="agents"></div>
+        <form id="settings" class="fieldnotes" autocomplete="off" aria-labelledby="h-notes">
+          <h2 id="h-notes" class="sr-only">Settings</h2>
+          <div class="field"><label for="f-target">Target</label><input id="f-target" name="target" type="url" inputmode="url" spellcheck="false" placeholder="address of an agent-manifest.json"><p class="field-note" id="target-note">Loading the guesthouse.</p></div>
+          <div class="field"><label for="f-key">Key</label><input id="f-key" name="apiKey" type="password" autocomplete="off" placeholder="stays in this browser"><p class="field-note">Never saved, never sent anywhere except the provider below.</p></div>
+          <div class="field"><label for="f-provider">Provider</label><input id="f-provider" name="routerUrl" type="url" spellcheck="false" placeholder="https://api.openai.com/v1"></div>
+          <div class="field"><label for="f-model">Model</label><input id="f-model" name="model" type="text" spellcheck="false" placeholder="model name"></div>
+          <div class="field pair">
+            <div><label for="f-seed">Seed</label><input id="f-seed" name="seed" type="text" value="tunnel-1" spellcheck="false"></div>
+            <div><label for="f-cap">Spend cap, USD</label><input id="f-cap" name="maxUsd" type="text" inputmode="decimal" pattern="[0-9]+([.][0-9]+)?" value="1.0"></div>
           </div>
-          <div data-ns-slot="settings"></div>
-        </div>
-      </details>
-    </section>
-  </main>
+          <input type="hidden" name="priceInPerM" value="0.1"><input type="hidden" name="priceOutPerM" value="0.4"><input type="hidden" name="maxTurns" value="3">
+          <label class="check"><input type="checkbox" name="judge" checked><span>Ask a judge model to quote what the code cannot count</span></label>
+          <p id="router-line" class="router-line" aria-live="polite"></p>
+          <p id="spend" class="spend" aria-live="off"></p>
+        </form>
 
-  <footer class="wrap foot">
-    <p>Made for the Open Agentic Web Challenge. Apache 2.0. The browser runtime in <code>runtime/</code> is Cognizant's, copied unchanged.</p>
+        <section class="roster" aria-labelledby="h-roster">
+          <h2 id="h-roster">The twenty visitors</h2>
+          <p class="hint">Press and hold a tag to pull its thread. Arrow keys move between tags, Enter pulls.</p>
+          <div id="tags"></div>
+        </section>
+
+        <section id="ledger" class="ledger-wrap" aria-labelledby="h-ledger" tabindex="-1">
+          <h2 id="h-ledger">Pass and fail</h2>
+          <div id="ledger-table"></div>
+        </section>
+      </div>
+    </aside>
+
+    <section id="stage" class="stage" aria-label="The cloth">
+      <canvas id="cloth" aria-hidden="true"></canvas>
+      <div id="flat" class="flat" aria-hidden="false"></div>
+      <div id="sheet" class="sheet" hidden>
+        <p id="sheet-label" class="sheet-label"></p>
+        <button type="button" id="sheet-handle" class="sheet-grip" role="slider" aria-label="Acetate sheet: second run laid over the first. Arrow keys move it." aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-orientation="horizontal"></button>
+      </div>
+      <aside id="strip" class="strip" hidden aria-live="polite" aria-label="Notebook strip for the pulled thread"></aside>
+      <p id="museum-label" class="museum-label" role="status" aria-live="polite"></p>
+      <div class="bench" role="toolbar" aria-label="Weaving controls">
+        <button type="button" id="start" class="btn primary">Weave the twenty</button>
+        <button type="button" id="again" class="btn" disabled>Weave again</button>
+        <button type="button" id="light" class="btn" aria-pressed="false" title="Light through (L)">Light through <kbd>L</kbd></button>
+        <button type="button" id="view" class="btn quiet" aria-pressed="false">Flat diagram</button>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <section id="plate" class="plate-band" aria-labelledby="h-plate">
+    <div class="plate-copy">
+      <h2 id="h-plate">Fig. 3. The swatch</h2>
+      <p id="plate-text">A swatch is cut from the cloth when a run is finished. Its over and under pattern is computed from the sha-256 of the network file that was tested and from the pass and fail matrix, so anyone can recompute it from the patched file and check that it is the same.</p>
+      <p class="hint">Change one word of the network file and the pattern changes. A badge that no longer matches its file shows itself.</p>
+      <ol class="recipe" aria-label="How to recompute the swatch">
+        <li><span>1</span>Take the patched network file, write it as canonical JSON with sorted keys, and hash it with sha-256.</li>
+        <li><span>2</span>Write the matrix: one letter per cell, P for a stitch that held, S for a loose one, H for a hole, a slash between rings.</li>
+        <li><span>3</span>Hash the string made of the first hash, a bar and the matrix. Seed a generator with it. Start from plain weave, over then under, and flip each cell with a chance of 0.16.</li>
+      </ol>
+      <div class="exports">
+        <button type="button" id="export-plate" class="btn" disabled>Plate, SVG</button>
+        <button type="button" id="export-report" class="btn" disabled>Report, JSON</button>
+        <button type="button" id="export-network" class="btn" disabled>Patched network file</button>
+      </div>
+    </div>
+    <div id="plate-figure" class="plate-figure" role="group" aria-label="The swatch plate"></div>
+  </section>
+
+  <button type="button" id="logbook-toggle" class="logbook-toggle" aria-expanded="false" aria-controls="logbook">Weaver's logbook</button>
+  <aside id="logbook" class="logbook" aria-label="Weaver's logbook" hidden>
+    <button type="button" id="logbook-close" class="btn quiet logbook-close">Close</button>
+    <h2>Weaver's logbook</h2>
+    <p class="hint">This page is itself an open agentic website. Its <a href="agent-manifest.json">agent-manifest.json</a> and <a href="wind_tunnel.network.json">wind_tunnel.network.json</a> describe a Conductor with a persona writer, a visitor, a judge and a patcher. The Conductor drives the same controls as the bench, and asks before it spends your tokens.</p>
+    <p id="assistant-status" role="status">Connecting the Conductor.</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div class="assistant-panels">
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+      </div>
+      <div data-ns-slot="settings"></div>
+    </div>
+  </aside>
+
+  <footer class="colophon">
+    <div class="colophon-col">
+      <h2>Colophon</h2>
+      <p>The cloth borrows its tests from toquilla weaving, the Ecuadorian craft that UNESCO recognised in 2012 as intangible cultural heritage, practised in Montecristi, Cuenca and the villages around them. Fine pieces are woven from the crown outward in a spiral. They are judged by passing through a ring and by holding them to the light. Trama carries those two questions to agents.</p>
+      <p>No weaver took part in this project and none is claimed. The ring standard on this page is Trama's own: 20 of 20 visitors with zero holes. It is not a textile or heritage standard.</p>
+    </div>
+    <div class="colophon-col">
+      <p>Type: Fraunces and Newsreader and IBM Plex Mono, all under the SIL Open Font License 1.1, served from this site (<a href="fonts/Fraunces-OFL.txt">Fraunces</a>, <a href="fonts/Newsreader-OFL.txt">Newsreader</a>, <a href="fonts/IBMPlexMono-OFL.txt">Plex Mono</a>). 3D: three.js r170, MIT, written shaders and geometry. The browser runtime in <code>runtime/</code> is Cognizant's, copied unchanged, Apache 2.0.</p>
+      <p>Made for the Open Agentic Web Challenge. Nothing is installed on the site under test and no server is involved. The tunnel never runs the target's page code, partner networks are declined, and irreversible actions are simulated and recorded as would have run.</p>
+    </div>
   </footer>
 </body>
 </html>

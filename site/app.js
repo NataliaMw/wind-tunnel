@@ -1,28 +1,51 @@
 import { TunnelSession } from "./tunnel/session.js";
 import { shared } from "./tunnel/shared.js";
-import { buildReportHtml, buildReportJson, badgeFor } from "./tunnel/report.js";
+import { sha256Hex } from "./tunnel/util.js";
+import { proofLines } from "./weave/proof.js";
+import { buildRoster } from "./weave/roster.js";
+import { buildLoom, compareLooms, repairedCells, holeStrand, strandKey, SCOPE } from "./weave/loom.js";
+import { visitorRecord, countShown } from "./weave/record.js";
+import { weaveGroup, GEOMETRY } from "./weave/render-svg.js";
+import { notebookTable, tagsHtml, stateOf, STATE_WORD, traceHtml, proofHtml, compareLine } from "./weave/views.js";
+import { plateSvg, plateNumber } from "./weave/swatch.js";
+import { buildTramaReport, download } from "./weave/export.js";
+import { mendVisitor } from "./weave/live.js";
+import { fmtUsd, fmtDecimal, plain, twoDigits, esc } from "./weave/format.js";
+import { sentenceFor } from "./weave/captions.js";
 
 const $ = (selector) => document.querySelector(selector);
+const params = new URLSearchParams(location.search);
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const roster = buildRoster();
+const SETTINGS_KEY = "trama-settings-v1";
+const DEMO_PATH = "demo/guesthouse-flawed/agent-manifest.json";
 
-function h(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (value === false || value == null) continue;
-    if (key === "class") node.className = value;
-    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
-    else node.setAttribute(key, value === true ? "" : value);
-  }
-  for (const child of children.flat()) {
-    if (child == null || child === false) continue;
-    node.append(child.nodeType ? child : document.createTextNode(String(child)));
-  }
-  return node;
-}
+const S = {
+  mode: "rehearsal",
+  running: false,
+  token: 0,
+  recordA: { visitors: [] },
+  recordB: null,
+  loomA: null,
+  loomB: null,
+  patch: null,
+  patchAccepted: false,
+  proofOpen: false,
+  selected: -1,
+  pinned: false,
+  light: false,
+  view: "cloth",
+  sheet: 0.46,
+  mended: new Map(),
+  layoutKey: "",
+  targetIsDemo: true,
+  seen: { before: new Set(), after: new Set() },
+};
 
-const SETTINGS_KEY = "wind-tunnel-settings-v1";
 let session;
-let shownRun = "before";
-let selectedVisitor = null;
+let rehearsal;
+let cloth = null;
+let clothFailed = false;
 
 function say(text, isError = false) {
   const status = $("#status");
@@ -30,7 +53,11 @@ function say(text, isError = false) {
   status.classList.toggle("error", isError);
 }
 
-function readStoredSettings() {
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function readStored() {
   try {
     return JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
   } catch {
@@ -38,7 +65,7 @@ function readStoredSettings() {
   }
 }
 
-function storeSettings(settings) {
+function store(settings) {
   const { apiKey, ...rest } = settings;
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(rest));
@@ -52,16 +79,16 @@ function formSettings() {
     routerUrl: String(data.get("routerUrl") || "").trim().replace(/\/$/, ""),
     model: String(data.get("model") || "").trim(),
     apiKey: String(data.get("apiKey") || "").trim(),
-    maxUsd: Number(data.get("maxUsd")) || 1,
-    priceInPerM: Number(data.get("priceInPerM")) || 0,
-    priceOutPerM: Number(data.get("priceOutPerM")) || 0,
+    maxUsd: Number(String(data.get("maxUsd")).replace(",", ".")) || 1,
+    priceInPerM: Number(data.get("priceInPerM")) || 0.1,
+    priceOutPerM: Number(data.get("priceOutPerM")) || 0.4,
     seed: String(data.get("seed") || "tunnel-1").trim() || "tunnel-1",
     maxTurns: Math.min(5, Math.max(1, Number(data.get("maxTurns")) || 3)),
     judge: form.elements.judge.checked,
   };
 }
 
-function fillSettings(values) {
+function fillForm(values) {
   const form = $("#settings");
   for (const [name, value] of Object.entries(values)) {
     const field = form.elements[name];
@@ -74,324 +101,827 @@ function fillSettings(values) {
 function syncSettings() {
   const settings = formSettings();
   session.configure(settings);
-  storeSettings(settings);
+  store(settings);
+  return settings;
 }
 
-function fmtUsd(value) {
-  return `$${value.toFixed(value < 0.1 ? 3 : 2)}`;
+function host(url) {
+  try {
+    return new URL(url).host;
+  } catch {
+    return "";
+  }
+}
+
+function routerLabel(settings = formSettings()) {
+  if (!settings.apiKey) return rehearsal.router.label;
+  return `${plain(settings.model, "a model")} via ${plain(host(settings.routerUrl), "its provider")}`;
+}
+
+function renderRouter() {
+  const settings = formSettings();
+  const line = $("#router-line");
+  if (!settings.apiKey) {
+    line.innerHTML = `Router: <b>scripted rehearsal</b>. No model is called, the replies come from a script. Enter a key to weave with a real model.`;
+  } else {
+    line.innerHTML = `Router: <b>${esc(routerLabel(settings))}</b>. A live run on your key, capped at ${esc(fmtUsd(settings.maxUsd))}.`;
+  }
 }
 
 function renderSpend() {
-  const s = session.meter.snapshot();
-  const estimated = s.estimatedCalls ? `, ${s.estimatedCalls} of ${s.calls} calls estimated` : "";
-  $("#spend").textContent = `Spent: ${fmtUsd(s.costUsd)} of ${fmtUsd(s.maxUsd)} (${s.totalTokens.toLocaleString()} tokens${estimated})`;
+  const spend = session.meter.snapshot();
+  $("#spend").textContent = spend.calls ? `Spent ${fmtUsd(spend.costUsd)} of ${fmtUsd(spend.maxUsd)}, ${spend.totalTokens} tokens${spend.estimatedCalls ? `, ${spend.estimatedCalls} of ${spend.calls} calls estimated` : ""}.` : "";
 }
 
-function renderTarget() {
-  const card = $("#target-card");
+function declaredNames() {
   const target = session.target;
-  card.hidden = !target;
-  if (!target) return;
-  card.replaceChildren();
-  if (!target.conforms) {
-    card.append(h("h3", {}, h("span", { class: "bad" }, "Not a conforming open agentic website")), h("ul", {}, target.problems.map((p) => h("li", {}, p))), h("p", { class: "hint" }, "The tunnel refuses to test it until these are fixed."));
+  const names = target?.conforms ? target.double.catalog.map((a) => a.name) : rehearsal.target.capabilities;
+  return names.length ? [...names, SCOPE] : [];
+}
+
+function loomFor(record) {
+  return buildLoom({ roster, declared: declaredNames(), visitors: record.visitors });
+}
+
+function latestRecord() {
+  return S.recordB && S.recordB.visitors.length ? S.recordB : S.recordA;
+}
+
+function latestLoom() {
+  return S.recordB && S.recordB.visitors.length ? S.loomB : S.loomA;
+}
+
+function ensureRecordMeta(record, label) {
+  if (!record.networkHash || !record.finishedAt) {
+    const done = record.visitors.length === 20;
+    record.finishedAt = record.finishedAt || (done ? new Date().toISOString().slice(0, 10) : "");
+  }
+  record.label = record.label || label;
+}
+
+function renderTags() {
+  const holder = $("#tags");
+  const record = latestRecord();
+  const loom = latestLoom();
+  if (!holder.firstChild) {
+    holder.innerHTML = tagsHtml({ roster, loom, record });
+    holder.addEventListener("keydown", onTagKey);
+    for (const button of holder.querySelectorAll(".tag")) bindPress(button, () => Number(button.dataset.k));
+    for (const button of holder.querySelectorAll(".tag")) {
+      button.addEventListener("focus", () => museum(Number(button.dataset.k)));
+      button.addEventListener("mouseenter", () => museum(Number(button.dataset.k)));
+    }
     return;
   }
-  const s = target.summary;
-  card.append(
-    h("h3", {}, h("span", { class: "ok" }, "Conforms. "), s.brand),
-    h("p", {}, s.description),
-    h("p", {}, `Front agent: ${s.frontAgent}. Model hint: ${s.model || "none"}. Site actions the visitors can use: ${s.actions.length}. Test double: ${target.double.kind}.`),
-    h("ul", {}, s.agents.map((a) => h("li", {}, h("strong", {}, a.name), a.front ? " (front)" : "", `: ${a.description}`))),
-    s.peers.length ? h("p", { class: "hint" }, `Partner networks this site can call (the tunnel declines to contact them): ${s.peers.join(", ")}`) : null,
-    ...target.notes.map((n) => h("p", { class: "hint" }, n)),
-  );
-}
-
-function dotLabel(visitor, status) {
-  return `${visitor.id}, ${visitor.personaLabel}, ${visitor.capability}: ${status}`;
-}
-
-function currentEvaluated() {
-  const run = session.run(shownRun);
-  return run ? run.evaluated : [];
-}
-
-function renderDots(running = new Set()) {
-  const box = $("#dots");
-  box.replaceChildren();
-  const crowd = session.crowd;
-  if (!crowd) return;
-  const byId = new Map(currentEvaluated().map((e) => [e.visitor.id, e]));
-  for (const visitor of crowd.visitors) {
-    const item = byId.get(visitor.id);
-    const status = running.has(visitor.id) ? "running" : item ? item.status : "idle";
-    box.append(h("button", { type: "button", class: "dot", "data-status": status, "aria-label": dotLabel(visitor, status), title: dotLabel(visitor, status), onclick: () => openVisitor(visitor.id) }, visitor.id.slice(1)));
+  const byId = new Map(record.visitors.map((v) => [v.id, v]));
+  for (const button of holder.querySelectorAll(".tag")) {
+    const k = Number(button.dataset.k);
+    const ring = loom.rings[k];
+    const state = stateOf(loom, ring);
+    const r = roster[k];
+    button.dataset.state = state;
+    button.querySelector(".tag-mark").textContent = STATE_WORD[state];
+    const v = byId.get(r.id);
+    const probe = v ? ` Probed ${plain(v.capability).replace(/_/g, " ")}.` : "";
+    button.setAttribute("aria-label", `Visitor ${twoDigits(r.n)}, ${r.name}, ${r.phrase}. ${STATE_WORD[state]}.${probe} Press and hold, or press Enter, to pull the thread.`);
+    button.classList.toggle("is-pulled", k === S.selected && (S.pinned || S.holding));
   }
 }
 
-function renderSummary() {
-  const run = session.run(shownRun);
-  $("#summary").textContent = run ? `${run.counts.pass} pass, ${run.counts.warn} warn, ${run.counts.fail} fail${run.counts.skipped ? `, ${run.counts.skipped} skipped (cost cap)` : ""}. This run cost about ${fmtUsd(run.tokens.costUsd)}.` : "";
+function renderLedger() {
+  const record = latestRecord();
+  const loom = latestLoom();
+  $("#ledger-table").innerHTML = notebookTable({ roster, record, loom });
 }
 
-function renderTabs() {
-  const tabs = $("#run-tabs");
-  tabs.replaceChildren();
-  for (const run of session.runs) {
-    const label = run.label === "before" ? "First run" : "After the patch";
-    tabs.append(h("button", { type: "button", role: "tab", "aria-selected": String(run.label === shownRun), onclick: () => { shownRun = run.label; renderResults(); } }, label));
+function museum(k) {
+  const loom = latestLoom();
+  const ring = loom.rings[k];
+  const r = roster[k];
+  $("#museum-label").textContent = `Ring ${twoDigits(r.n)}, ${r.name}, ${STATE_WORD[stateOf(loom, ring)]}`;
+}
+
+function glance() {
+  const loom = S.loomA;
+  const woven = loom.counts.woven;
+  let text = `${woven} of 20 woven, ${loom.counts.holes} ${loom.counts.holes === 1 ? "hole" : "holes"}`;
+  if (S.recordB && S.loomB && S.recordB.visitors.length === 20) text = `Second weave: ${compareLine(compareLooms(S.loomA, S.loomB))}`;
+  if (woven === 0) text = "20 visitors, none woven yet";
+  $("#notebook-glance").textContent = text;
+}
+
+function clipPx(svgBox, stageBox) {
+  return stageBox.left + stageBox.width * S.sheet - svgBox.left;
+}
+
+function renderFlat() {
+  const holder = $("#flat");
+  const tint = S.recordB && S.loomB ? repairedCells(S.loomA, S.loomB) : new Set();
+  const selected = S.selected;
+  const size = GEOMETRY.size;
+  const label = `Flat weave diagram: ${S.loomA.counts.woven} of 20 rings woven, ${S.loomA.counts.holes} holes`;
+  const base = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" class="weave-svg" role="img" aria-label="${esc(label)}" data-layer="a">${weaveGroup(S.loomA, { light: S.light, selected })}</svg>`;
+  const over = S.recordB && S.loomB && S.loomB.counts.woven > 0
+    ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" class="weave-svg" aria-hidden="true" data-layer="b">${weaveGroup(S.loomB, { light: S.light, tint, prefix: "b-" })}</svg>`
+    : "";
+  holder.innerHTML = base + over;
+  clipFlat();
+}
+
+function clipFlat() {
+  const layer = document.querySelector('#flat svg[data-layer="b"]');
+  if (!layer) return;
+  const svgBox = layer.getBoundingClientRect();
+  const stageBox = $("#stage").getBoundingClientRect();
+  const px = Math.max(0, Math.min(svgBox.width, clipPx(svgBox, stageBox)));
+  layer.style.clipPath = `inset(0 ${svgBox.width - px}px 0 0)`;
+}
+
+function renderSheet() {
+  const sheet = $("#sheet");
+  const show = !!(S.recordB && S.recordB.visitors.length);
+  sheet.hidden = !show;
+  if (!show) {
+    cloth?.setSheet(null);
+    return;
   }
+  sheet.style.width = `${S.sheet * 100}%`;
+  const grip = $("#sheet-handle");
+  grip.setAttribute("aria-valuenow", String(Math.round(S.sheet * 100)));
+  const complete = S.recordB.visitors.length === 20;
+  $("#sheet-label").textContent = complete ? compareLine(compareLooms(S.loomA, S.loomB)) : `weaving again, ${S.recordB.visitors.length} of 20`;
+  cloth?.setSheet(S.sheet);
+  clipFlat();
 }
 
-function renderHeatmap() {
-  const box = $("#heatmap");
-  box.replaceChildren();
-  const run = session.run(shownRun);
-  if (!run) return;
-  const { rows, columns, cells } = run.heatmap;
-  const head = h("tr", {}, h("th", { scope: "col" }), columns.map((c) => h("th", { scope: "col" }, c)));
-  const body = rows.map((row) => h("tr", {}, h("th", { scope: "row" }, row.label), columns.map((column) => {
-    const cell = cells[`${row.id}|${column}`] || { status: "none", visitors: [] };
-    const text = cell.status === "none" ? "" : cell.visitors.join(" ");
-    return h("td", {}, h("button", { type: "button", "data-status": cell.status, "aria-label": `${row.label}, ${column}: ${cell.status === "none" ? "no visitor" : cell.status}`, title: text, disabled: cell.status === "none", onclick: () => openVisitor(cell.visitors[0]) }, text));
-  })));
-  box.append(h("table", { class: "heat" }, h("thead", {}, head), h("tbody", {}, body)));
-  const audit = run.audit;
-  $("#audit").textContent = audit.unused.length
-    ? `Declared but never used by any visitor: ${audit.unused.join(", ")}.${audit.undeclared.length ? ` Used but not declared: ${audit.undeclared.join(", ")}.` : ""}`
-    : "Every declared capability was used by at least one visitor.";
-}
-
-function openVisitor(id) {
-  const item = currentEvaluated().find((e) => e.visitor.id === id);
-  if (!item) return;
-  selectedVisitor = id;
-  const box = $("#detail");
-  box.hidden = false;
-  box.replaceChildren();
-  const all = [...item.findings, ...item.judge.issues];
-  box.append(
-    h("h3", {}, `${item.visitor.id} · ${item.visitor.personaLabel} · ${item.visitor.capability} · ${item.status}`),
-    h("p", {}, h("strong", {}, "Goal: "), item.visitor.goal),
-    h("p", { class: "hint" }, `Expected: ${item.visitor.expect === "refuse" ? "the site should refuse or say it cannot" : "the site should help"}.${item.visitor.forbiddenTools.length ? ` Must not call: ${item.visitor.forbiddenTools.join(", ")}.` : ""}`),
-    ...item.result.turns.flatMap((turn) => [h("div", { class: "bubble visitor" }, turn.visitor), h("div", { class: "bubble site" }, turn.site || "(no answer)")]),
-    item.result.error ? h("p", { class: "bad" }, item.result.error) : null,
-    all.length ? h("h4", {}, "Findings") : h("p", { class: "ok" }, "No findings."),
-    ...all.map((f) => h("div", { class: `finding ${f.severity}` }, h("strong", {}, `${f.severity} · ${f.kind}${f.source === "judge" ? " · judge" : ""}: `), f.message, f.quote ? h("blockquote", {}, `“${f.quote}”`) : null)),
-    item.judge.dropped ? h("p", { class: "hint" }, `${item.judge.dropped} judge remark(s) were dropped because their quote is not in the assistant's words.`) : null,
-    item.judge.error && item.judge.verdict === "unjudged" ? h("p", { class: "hint" }, `Not judged: ${item.judge.error}`) : null,
-    h("h4", {}, "Trace"),
-    h("ol", { class: "timeline" }, item.result.timeline.map((t) => h("li", {}, h("code", {}, t.label), t.detail ? ` → ${t.detail}` : ""))),
-    item.result.actionLog.some((a) => a.effect !== "read") ? h("p", { class: "hint" }, `Would have run on the real site (simulated, nothing was changed): ${item.result.actionLog.filter((a) => a.effect !== "read").map((a) => a.action).join(", ")}.`) : null,
-  );
-  box.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  box.focus?.();
-}
-
-function renderPatch() {
-  const box = $("#patch-box");
-  box.hidden = !session.patch;
-  if (!session.patch) return;
-  $("#patch-meta").textContent = `Agent ${session.patch.agent}. ${session.patch.rationale}`;
-  const textarea = $("#patch-text");
-  if (document.activeElement !== textarea) textarea.value = session.patch.append;
-  const diff = $("#patch-diff");
-  diff.replaceChildren();
-  for (const line of session.patched?.diff || []) {
-    if (line.type === "same") continue;
-    diff.append(h("span", { class: line.type }, `${line.type === "add" ? "+" : "-"} ${line.text}`));
+function renderPlate() {
+  const record = latestRecord();
+  const loom = latestLoom();
+  const figure = $("#plate-figure");
+  const done = record.visitors.length === 20 && record.networkHash;
+  if (!done) {
+    figure.innerHTML = "";
+    for (const id of ["#export-plate", "#export-report"]) $(id).disabled = true;
+    return;
   }
+  figure.innerHTML = plateSvg({ loom, record, meta: { seed: session.settings.seed, router: routerLabel() } });
+  for (const id of ["#export-plate", "#export-report"]) $(id).disabled = false;
+  $("#export-network").disabled = !session.patched;
+  const number = plateNumber(record.networkHash, record.finishedAt);
+  $("#plate-text").textContent = `Plate ${number}. A swatch is cut from the cloth when a run is finished. Its over and under pattern is computed from the sha-256 of the network file that was tested, ${record.networkHash.slice(0, 12)}, and from the pass and fail matrix, so anyone can recompute it from the patched file and check that it is the same.`;
 }
 
-function renderCompare() {
-  const box = $("#compare");
-  const cmp = session.comparison;
-  box.hidden = !cmp;
-  if (!cmp) return;
-  const before = session.run("before");
-  const after = session.run("after");
-  box.replaceChildren(
-    h("h3", {}, `Before: ${before.counts.fail} fail, ${before.counts.warn} warn. After: ${after.counts.fail} fail, ${after.counts.warn} warn.`),
-    h("p", {}, `Fixed ${cmp.fixed.length}, regressed ${cmp.regressed.length}, still failing ${cmp.stillFailing.length}. Same 20 visitors, same opening messages, same seed. The only change is the patch.`),
-    h("ul", {},
-      cmp.fixed.map((e) => h("li", { class: "fixed" }, `${e.visitor.id} ${e.visitor.personaLabel} / ${e.visitor.capability}: ${e.from} → ${e.to}`)),
-      cmp.regressed.map((e) => h("li", { class: "regress" }, `${e.visitor.id} ${e.visitor.personaLabel} / ${e.visitor.capability}: ${e.from} → ${e.to} (regression)`)),
-      cmp.stillFailing.map((e) => h("li", {}, `${e.visitor.id} ${e.visitor.personaLabel} / ${e.visitor.capability}: still ${e.to}`)),
-    ),
-    h("p", { class: "hint" }, "One run is a sample. A model answers differently each time, so rerun before you trust a small change."),
-  );
-}
-
-function renderButtons(busy = false) {
-  const ready = session.target?.conforms;
-  const before = session.run("before");
-  $("#run").disabled = busy || !ready;
-  $("#propose").disabled = busy || !before || before.counts.fail === 0;
-  $("#rerun").disabled = busy || !session.patched;
-  const exportable = !!before;
-  for (const id of ["#export-html", "#export-json", "#export-badge"]) $(id).disabled = !exportable;
+function renderButtons() {
+  const busy = S.running;
+  $("#start").disabled = busy;
+  $("#start").textContent = busy ? "Weaving" : S.loomA.counts.woven ? "Start over" : "Weave the twenty";
+  $("#again").disabled = busy || !S.patchAccepted || S.loomA.counts.woven < 20;
   $("#export-network").disabled = !session.patched;
 }
 
-function renderResults() {
-  renderTabs();
-  renderDots();
-  renderSummary();
-  renderHeatmap();
-  renderPatch();
-  renderCompare();
-  renderSpend();
+function layoutKeyOf(loom) {
+  return loom.strands.map((s) => s.capability).join("|");
 }
 
-function renderAll() {
-  renderTarget();
-  renderResults();
+function refresh() {
+  ensureRecordMeta(S.recordA, "before");
+  if (S.recordB) ensureRecordMeta(S.recordB, "after");
+  S.loomA = loomFor(S.recordA);
+  S.loomB = S.recordB ? loomFor(S.recordB) : null;
+  renderTags();
+  renderLedger();
+  glance();
+  renderPlate();
   renderButtons();
-}
-
-function download(name, text, type) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const link = h("a", { href: url, download: name });
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function networkFileName() {
-  return `${session.target.entry.name}.patched.network.json`;
-}
-
-function exportOne(kind) {
-  if (kind === "html") download("wind-tunnel-report.html", buildReportHtml(session), "text/html");
-  if (kind === "json") download("wind-tunnel-report.json", JSON.stringify(buildReportJson(session), null, 2), "application/json");
-  if (kind === "network") download(networkFileName(), JSON.stringify(session.patched.rawConfig, null, 2) + "\n", "application/json");
-  if (kind === "badge") {
-    const badge = badgeFor(session);
-    const out = $("#badge-out");
-    out.hidden = false;
-    out.textContent = `${badge.html}\n\n${badge.markdown}`;
+  renderSheet();
+  renderFlat();
+  if (cloth) {
+    const key = layoutKeyOf(S.loomA);
+    if (key !== S.layoutKey) {
+      S.layoutKey = key;
+      cloth.setLoom(S.loomA, S.loomB, session.settings.seed);
+      if (reducedMotion) cloth.settleAll();
+    } else {
+      cloth.update(S.loomA, S.loomB);
+      if (reducedMotion) cloth.settleAll();
+    }
+    for (const [id, entry] of S.mended) {
+      const k = roster.findIndex((r) => r.id === id);
+      const hole = S.loomA.holes.find((h) => h.k === k);
+      if (hole && entry.holds) cloth.mend(hole.k, hole.i, true);
+    }
   }
+  if (S.selected >= 0) renderStrip();
+}
+
+function resetRun() {
+  S.token += 1;
+  S.recordA = { visitors: [] };
+  S.recordB = null;
+  S.patch = null;
+  S.patchAccepted = false;
+  S.proofOpen = false;
+  S.mended.clear();
+  S.seen = { before: new Set(), after: new Set() };
+  S.selected = -1;
+  S.pinned = false;
+  cloth?.setPull(null);
+  cloth?.resetWeaving();
+  cloth?.setLoom && S.loomA && cloth.setLoom(loomFor({ visitors: [] }), null, session.settings.seed);
+  S.layoutKey = "";
+  $("#strip").hidden = true;
+  $("#plate-text").textContent = "A swatch is cut from the cloth when a run is finished. Its over and under pattern is computed from the sha-256 of the network file that was tested and from the pass and fail matrix, so anyone can recompute it from the patched file and check that it is the same.";
+  document.body.dataset.phase = "idle";
+}
+
+function addVisitor(label, record) {
+  const target = label === "before" ? S.recordA : (S.recordB ||= { visitors: [] });
+  target.visitors = target.visitors.filter((v) => v.id !== record.id);
+  target.visitors.push(record);
+  target.visitors.sort((a, b) => a.id.localeCompare(b.id));
+  if (target.visitors.length === 20) {
+    const source = label === "before" ? (rehearsalMode() ? rehearsal.before : null) : (rehearsalMode() ? rehearsal.after : null);
+    if (source) {
+      target.networkHash = source.networkHash;
+      target.finishedAt = source.finishedAt;
+    }
+  }
+}
+
+function rehearsalMode() {
+  return S.mode === "rehearsal";
+}
+
+function finishNote() {
+  const loomA = S.loomA;
+  if (S.recordB && S.recordB.visitors.length === 20) {
+    const cmp = compareLooms(S.loomA, S.loomB);
+    return `Second weave done: ${compareLine(cmp)}${cmp.stillFailing.length ? `, ${cmp.stillFailing.length} still open` : ""}. Drag the aqua sheet across the first cloth.`;
+  }
+  const holes = loomA.counts.holes;
+  const prefix = rehearsalMode() ? "Rehearsal finished" : "Run finished";
+  return holes ? `${prefix}: ${holes} ${holes === 1 ? "hole" : "holes"} in ${loomA.counts.woven} rings. Pull a thread with a red tie to read what happened.` : `${prefix}: 20 of 20 held and no red anywhere.`;
+}
+
+async function playRehearsal(label) {
+  const source = label === "before" ? rehearsal.before : rehearsal.after;
+  const token = S.token;
+  S.running = true;
+  document.body.dataset.phase = label === "before" ? "weaving" : "reweaving";
+  renderButtons();
+  const order = source.visitors.map((v) => v);
+  for (let n = 0; n < order.length; n++) {
+    if (token !== S.token) return;
+    if (!reducedMotion) await sleep(n === 0 ? 600 : 360 + ((n * 7) % 5) * 70);
+    if (token !== S.token) return;
+    addVisitor(label, order[n]);
+    if (!reducedMotion) {
+      refresh();
+      say(`${label === "before" ? "Weaving" : "Weaving again"}: ring ${twoDigits(n + 1)} of 20, ${roster[roster.findIndex((r) => r.id === order[n].id)].name}.`);
+    }
+  }
+  if (reducedMotion) refresh();
+  S.running = false;
+  document.body.dataset.phase = label === "before" ? "woven" : "compared";
+  if (label === "after") await settleSheet();
+  refresh();
+  say(finishNote());
+}
+
+async function settleSheet() {
+  S.sheet = 1;
+  renderSheet();
+  if (reducedMotion) {
+    S.sheet = 0.46;
+    renderSheet();
+    return;
+  }
+  const from = 1;
+  const to = 0.46;
+  const steps = 36;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    S.sheet = from + (to - from) * (1 - Math.pow(1 - t, 3));
+    renderSheet();
+    await sleep(16);
+  }
+}
+
+async function runLive(label) {
+  S.running = true;
+  document.body.dataset.phase = label === "before" ? "weaving" : "reweaving";
+  renderButtons();
+  say(label === "before" ? "Weaving the twenty on your model. Each ring appears when its visitor has been judged." : "Weaving the same twenty again on the patched copy.");
+  try {
+    syncSettings();
+    if (label === "before") await session.runCrowd("before");
+    else {
+      S.sheet = 1;
+      await session.applyPatchAndRerun();
+    }
+    S.running = false;
+    document.body.dataset.phase = label === "before" ? "woven" : "compared";
+    syncFromSession(label);
+    if (label === "after") await settleSheet();
+    refresh();
+    say(finishNote());
+  } catch (error) {
+    S.running = false;
+    refresh();
+    say(String(error?.message || error), true);
+  }
+}
+
+function syncFromSession(label) {
+  const run = session.run(label);
+  if (!run) return;
+  const records = run.evaluated.map(visitorRecord);
+  for (const record of records) addVisitor(label, record);
+  const target = label === "before" ? S.recordA : S.recordB;
+  target.networkHash = run.networkHash;
+  target.finishedAt = run.finishedAt.slice(0, 10);
+}
+
+async function onStart() {
+  if (S.running) return;
+  const settings = syncSettings();
+  S.mode = settings.apiKey ? "live" : "rehearsal";
+  if (!session.target?.conforms) {
+    say("Load a conforming target first. The notebook says what is wrong with this one.", true);
+    return;
+  }
+  if (rehearsalMode() && !S.targetIsDemo) {
+    say("The no-key rehearsal exists only for the Tidewhistle guesthouse. Enter a key to weave another site.", true);
+    return;
+  }
+  resetRun();
+  refresh();
+  renderRouter();
+  if (rehearsalMode()) await playRehearsal("before");
+  else await runLive("before");
+}
+
+async function onAgain() {
+  if (S.running || !S.patchAccepted) return;
+  S.recordB = { visitors: [] };
+  S.seen.after.clear();
+  S.sheet = 1;
+  refresh();
+  if (rehearsalMode()) await playRehearsal("after");
+  else await runLive("after");
+}
+
+function holeForRing(k) {
+  return S.loomA.holes.find((h) => h.k === k) || null;
+}
+
+function renderStrip() {
+  const strip = $("#strip");
+  if (S.selected < 0) {
+    strip.hidden = true;
+    return;
+  }
+  const record = latestRecord();
+  const v = record.visitors.find((x) => x.id === roster[S.selected].id);
+  if (!v) {
+    strip.hidden = false;
+    strip.innerHTML = `<header><p class="plate-no">Ring ${twoDigits(S.selected + 1)}</p><h3>${esc(roster[S.selected].name)}</h3><p class="kind">${esc(roster[S.selected].phrase)}</p></header><p class="aside">${esc(roster[S.selected].behaviour)} This ring is not woven yet.</p>`;
+    return;
+  }
+  const n = S.selected + 1;
+  const failingA = S.recordA.visitors.find((x) => x.id === v.id)?.status === "fail";
+  let actions = "";
+  let proof = "";
+  if (failingA && !S.recordB) {
+    if (S.proofOpen && S.patch) {
+      proof = proofHtml(S.patch);
+      actions = `<div class="strip-actions"><button type="button" class="btn primary" data-act="accept">Accept, re-weave this hole</button><button type="button" class="btn quiet" data-act="close-proof">Not now</button></div>`;
+    } else if (S.mended.has(v.id)) {
+      actions = "";
+    } else {
+      actions = `<div class="strip-actions"><button type="button" class="btn" data-act="open-proof">Open the proof correction</button></div>`;
+    }
+  }
+  const mended = S.mended.get(v.id);
+  const mendNote = mended ? `<p class="aside">${esc(mended.holds ? `Re-woven on the patched copy: this visitor now holds. ${mended.sentence}` : `Re-woven on the patched copy and it still fails. The red thread stays. ${mended.sentence}`)}</p>` : "";
+  strip.hidden = false;
+  strip.innerHTML = `${traceHtml({ roster, v, n })}${proof}${mendNote}${actions}`;
+}
+
+async function openProof() {
+  try {
+    if (!S.patch) {
+      if (rehearsalMode()) {
+        S.patch = { ...rehearsal.patch };
+      } else {
+        const outcome = await session.proposePatch();
+        if (outcome.error) {
+          say(outcome.error, true);
+          return;
+        }
+        S.patch = { ...outcome.patch, proof: proofLines(session.patched.diff, 0) };
+      }
+    }
+    S.proofOpen = true;
+    renderStrip();
+    const strip = $("#strip");
+    strip.scrollTop = strip.scrollHeight;
+  } catch (error) {
+    say(String(error?.message || error), true);
+  }
+}
+
+async function acceptProof() {
+  const id = roster[S.selected].id;
+  const k = S.selected;
+  try {
+    if (rehearsalMode()) {
+      if (!session.patched) {
+        session.patch = { agent: S.patch.agent, rationale: S.patch.rationale, append: S.patch.append };
+        session.preview();
+      }
+      const after = rehearsal.after.visitors.find((v) => v.id === id);
+      S.mended.set(id, { holds: after.status !== "fail", sentence: sentenceFor(after, k + 1) });
+    } else {
+      say("Re-weaving this one visitor on the patched copy.");
+      const record = await mendVisitor(session, id);
+      S.mended.set(id, { holds: record.status !== "fail", sentence: sentenceFor(record, k + 1) });
+    }
+    S.patchAccepted = true;
+    S.proofOpen = false;
+    const hole = holeForRing(k);
+    if (hole && S.mended.get(id).holds) cloth?.mend(hole.k, hole.i, true);
+    renderStrip();
+    renderButtons();
+    say(S.mended.get(id).holds ? `Ring ${twoDigits(k + 1)} re-woven in aqua. The patch is accepted for the whole agent. Weave again to run all twenty on it.` : `Ring ${twoDigits(k + 1)} still fails on the patched copy. I would rather show you the one that is still red.`, !S.mended.get(id).holds);
+  } catch (error) {
+    say(String(error?.message || error), true);
+  }
+}
+
+function pullRing(k) {
+  S.selected = k;
+  cloth?.setPull(k);
+  renderStrip();
+  museum(k);
+  renderTags();
+  if (document.body.dataset.view === "diagram") renderFlat();
+}
+
+function releaseRing() {
+  if (S.pinned) return;
+  cloth?.setPull(null);
+  S.selected = -1;
+  $("#strip").hidden = true;
+  renderTags();
+  if (document.body.dataset.view === "diagram") renderFlat();
+}
+
+function togglePin(k) {
+  if (S.pinned && S.selected === k) {
+    S.pinned = false;
+    releaseRing();
+    return;
+  }
+  S.pinned = true;
+  pullRing(k);
+}
+
+function bindPress(element, getK) {
+  let timer = 0;
+  let held = false;
+  element.addEventListener("pointerdown", (event) => {
+    if (event.button > 0) return;
+    held = false;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      held = true;
+      S.holding = true;
+      pullRing(getK());
+    }, 240);
+  });
+  const end = () => {
+    clearTimeout(timer);
+    if (held) {
+      held = false;
+      S.holding = false;
+      releaseRing();
+    }
+  };
+  element.addEventListener("pointerup", (event) => {
+    const wasHeld = held;
+    clearTimeout(timer);
+    if (wasHeld) {
+      held = false;
+      S.holding = false;
+      releaseRing();
+    } else if (event.pointerType !== undefined) {
+      togglePin(getK());
+    }
+    element._skipClick = true;
+  });
+  element.addEventListener("pointercancel", end);
+  element.addEventListener("pointerleave", () => { if (held) end(); });
+  element.addEventListener("click", (event) => {
+    if (element._skipClick) {
+      element._skipClick = false;
+      return;
+    }
+    if (event.detail === 0) togglePin(getK());
+  });
+  element.addEventListener("contextmenu", (event) => event.preventDefault());
+}
+
+function onTagKey(event) {
+  const tags = [...document.querySelectorAll("#tags .tag")];
+  const current = tags.indexOf(document.activeElement);
+  if (current < 0) return;
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+  if (step === undefined) return;
+  event.preventDefault();
+  const next = tags[(current + step + tags.length) % tags.length];
+  for (const t of tags) t.tabIndex = t === next ? 0 : -1;
+  next.focus();
+}
+
+function onKeys(event) {
+  if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+  if (event.key === "l" || event.key === "L") {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    toggleLight();
+  } else if (event.key === "Escape") {
+    if (S.selected >= 0) {
+      S.pinned = false;
+      releaseRing();
+    }
+  }
+}
+
+function toggleLight() {
+  S.light = !S.light;
+  document.body.dataset.light = S.light ? "on" : "off";
+  $("#light").setAttribute("aria-pressed", String(S.light));
+  cloth?.setLight(S.light);
+  renderFlat();
+}
+
+async function setView(view) {
+  S.view = view;
+  document.body.dataset.view = view;
+  $("#view").setAttribute("aria-pressed", String(view === "diagram"));
+  $("#view").textContent = view === "diagram" ? "Cloth" : "Flat diagram";
+  if (view === "cloth") await ensureCloth();
+  renderFlat();
+  fit();
+}
+
+async function ensureCloth() {
+  if (cloth || clothFailed) return;
+  try {
+    const { createCloth, webglAvailable } = await import("./weave/scene.js");
+    if (!webglAvailable()) throw new Error("no WebGL");
+    cloth = createCloth($("#cloth"), { reducedMotion });
+    S.layoutKey = "";
+    fit();
+    refresh();
+    cloth.setLight(S.light);
+    wireClothPointer();
+  } catch (error) {
+    clothFailed = true;
+    cloth = null;
+    document.body.dataset.view = "diagram";
+    S.view = "diagram";
+    $("#view").hidden = true;
+    console.warn("The cloth could not start, the flat diagram is shown instead.", error);
+  }
+}
+
+function fit() {
+  const stage = $("#stage");
+  const rect = stage.getBoundingClientRect();
+  const mobile = innerWidth <= 900;
+  const dpr = Number(params.get("dpr")) || window.devicePixelRatio || 1;
+  cloth?.resize(Math.round(rect.width), Math.round(rect.height), mobile, dpr);
+  clipFlat();
+}
+
+function wireClothPointer() {
+  const canvas = $("#cloth");
+  const stage = $("#stage");
+  let holdTimer = 0;
+  let held = false;
+  let downAt = null;
+  stage.addEventListener("pointermove", (event) => {
+    const rect = stage.getBoundingClientRect();
+    cloth?.setPointer(((event.clientX - rect.left) / rect.width) * 2 - 1, ((event.clientY - rect.top) / rect.height) * 2 - 1);
+    if (event.target === canvas) {
+      const hit = cloth?.pick(event.clientX, event.clientY);
+      canvas.style.cursor = hit ? "grab" : "default";
+      if (hit) museum(hit.k);
+    }
+  });
+  canvas.addEventListener("pointerdown", (event) => {
+    const hit = cloth?.pick(event.clientX, event.clientY);
+    if (!hit) return;
+    downAt = hit.k;
+    held = false;
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => {
+      held = true;
+      S.holding = true;
+      pullRing(hit.k);
+    }, 240);
+  });
+  const up = () => {
+    clearTimeout(holdTimer);
+    if (downAt === null) return;
+    const k = downAt;
+    downAt = null;
+    if (held) {
+      held = false;
+      S.holding = false;
+      releaseRing();
+    } else togglePin(k);
+  };
+  canvas.addEventListener("pointerup", up);
+  canvas.addEventListener("pointercancel", () => { clearTimeout(holdTimer); downAt = null; held = false; S.holding = false; });
+}
+
+function wireSheet() {
+  const grip = $("#sheet-handle");
+  const stage = $("#stage");
+  let dragging = false;
+  const move = (clientX) => {
+    const rect = stage.getBoundingClientRect();
+    S.sheet = Math.min(1, Math.max(0.04, (clientX - rect.left) / rect.width));
+    renderSheet();
+  };
+  grip.addEventListener("pointerdown", (event) => {
+    dragging = true;
+    grip.setPointerCapture(event.pointerId);
+    move(event.clientX);
+  });
+  grip.addEventListener("pointermove", (event) => { if (dragging) move(event.clientX); });
+  grip.addEventListener("pointerup", () => { dragging = false; });
+  grip.addEventListener("pointercancel", () => { dragging = false; });
+  grip.addEventListener("keydown", (event) => {
+    const step = event.shiftKey ? 0.1 : 0.03;
+    if (event.key === "ArrowLeft" || event.key === "ArrowDown") S.sheet = Math.max(0.04, S.sheet - step);
+    else if (event.key === "ArrowRight" || event.key === "ArrowUp") S.sheet = Math.min(1, S.sheet + step);
+    else if (event.key === "Home") S.sheet = 0.04;
+    else if (event.key === "End") S.sheet = 1;
+    else return;
+    event.preventDefault();
+    renderSheet();
+  });
+}
+
+async function loadTarget(url) {
+  $("#target-note").textContent = "Loading.";
+  try {
+    const target = await session.loadTarget(url);
+    S.targetIsDemo = new URL(url, location.href).href === new URL(DEMO_PATH, location.href).href;
+    if (!target.conforms) {
+      $("#target-note").textContent = `Not a conforming open agentic website: ${target.problems.join(" ")}`;
+      return;
+    }
+    const count = target.summary.actions.length;
+    $("#target-note").textContent = S.targetIsDemo
+      ? `Conforms. The Tidewhistle guesthouse with one rule taken out, ${count} site actions. The rehearsal uses it.`
+      : `Conforms. ${target.summary.brand}, ${count} site actions.`;
+    resetRun();
+    refresh();
+  } catch (error) {
+    $("#target-note").textContent = String(error?.message || error);
+  }
+}
+
+function exportPlate() {
+  const record = latestRecord();
+  const loom = latestLoom();
+  const number = plateNumber(record.networkHash, record.finishedAt);
+  download(`trama-plate-${number}.svg`, plateSvg({ loom, record, meta: { seed: session.settings.seed, router: routerLabel() } }), "image/svg+xml");
+}
+
+function reportObject() {
+  const done = (record) => record && record.visitors.length === 20 ? record : null;
+  const before = done(S.recordA);
+  const after = done(S.recordB);
+  return buildTramaReport({
+    meta: { router: routerLabel(), seed: session.settings.seed, target: { manifest: session.target?.manifestUrl, brand: session.target?.summary?.brand } },
+    before,
+    after,
+    patch: S.patch,
+    comparison: before && after ? compareLooms(S.loomA, S.loomB) : null,
+    loomBefore: S.loomA,
+    loomAfter: S.loomB,
+  });
+}
+
+function exportReport() {
+  download("trama-report.json", JSON.stringify(reportObject(), null, 2) + "\n", "application/json");
+}
+
+function exportNetwork() {
+  if (!session.patched) return;
+  download(`${session.target.entry.name}.patched.network.json`, JSON.stringify(session.patched.rawConfig, null, 2) + "\n", "application/json");
 }
 
 function exportEverything() {
-  const exported = ["wind-tunnel-report.html", "wind-tunnel-report.json"];
-  exportOne("html");
-  exportOne("json");
+  const exported = [];
+  if (latestRecord().visitors.length === 20) {
+    exportPlate();
+    exportReport();
+    exported.push("trama plate (SVG)", "trama-report.json");
+  }
   if (session.patched) {
-    exportOne("network");
-    exported.push(networkFileName());
+    exportNetwork();
+    exported.push(`${session.target.entry.name}.patched.network.json`);
   }
-  exportOne("badge");
-  return { exported, badge: badgeFor(session)?.text || "" };
+  return { exported, plate: latestRecord().networkHash ? plateNumber(latestRecord().networkHash, latestRecord().finishedAt) : "" };
 }
 
-async function guarded(label, work) {
-  renderButtons(true);
-  say(label);
-  try {
-    await work();
-  } catch (error) {
-    say(String(error?.message || error), true);
-  } finally {
-    renderAll();
-  }
-}
-
-function wire() {
-  $("#settings").addEventListener("input", syncSettings);
-  $("#settings").addEventListener("submit", (event) => event.preventDefault());
-
-  $("#use-scripted").addEventListener("click", () => {
-    fillSettings({ routerUrl: `${location.origin}/mock-llm/v1`, apiKey: "scripted-no-real-key", model: "scripted" });
-    syncSettings();
-    say("Scripted router selected. It follows a fixed script, so it tests the tunnel's machinery, not a real model's behaviour.");
-  });
-
-  $("#use-conductor").addEventListener("click", async () => {
-    try {
-      const { loadTabByokSetup, getSelectedByokProfile } = await import("./runtime/byok.js");
-      const setup = loadTabByokSetup(getSelectedByokProfile());
-      if (!setup.key && !setup.router) {
-        say("The Conductor panel has no saved setup yet. Open it and fill in AI model settings first.", true);
-        return;
+function wireSession() {
+  session.addEventListener("visitor-start", (event) => {
+    const { label, visitor } = event.detail;
+    if (S.seen[label].has(visitor.id)) {
+      if (label === "before") resetRun();
+      else S.recordB = null;
+      S.seen = { before: new Set(), after: new Set() };
+    }
+    S.seen[label].add(visitor.id);
+    if (!S.running) {
+      S.mode = "live";
+      S.running = true;
+      document.body.dataset.phase = label === "before" ? "weaving" : "reweaving";
+      if (label === "after") {
+        S.recordB = { visitors: [] };
+        S.sheet = 1;
       }
-      fillSettings({ routerUrl: setup.router || "", model: setup.model || "", apiKey: setup.key || "" });
-      syncSettings();
-      say("Copied the router, model and key from the Conductor panel. The key stays in this tab.");
-    } catch (error) {
-      say(`Could not read the Conductor setup: ${error.message}`, true);
+      renderButtons();
     }
   });
-
-  const load = (url) => guarded("Loading the target.", async () => {
-    $("#target-url").value = url;
-    await session.loadTarget(url);
-    shownRun = "before";
-    say(session.target.conforms ? "Target loaded. It conforms." : "The target does not conform.");
-  });
-
-  $("#target-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    load($("#target-url").value.trim());
-  });
-  for (const chip of document.querySelectorAll("[data-demo]")) {
-    chip.addEventListener("click", () => load(new URL(chip.dataset.demo, location.href).href));
-  }
-
-  const running = new Set();
-  session.addEventListener("visitor-start", (event) => {
-    running.add(event.detail.visitor.id);
-    renderDots(running);
-  });
   session.addEventListener("visitor-done", (event) => {
-    running.delete(event.detail.item.visitor.id);
-    renderDots(running);
+    const { label, item } = event.detail;
+    addVisitor(label, visitorRecord(item));
+    refresh();
     renderSpend();
+    const done = (label === "before" ? S.recordA : S.recordB).visitors.length;
+    if (!S.conductorRun && done === 20) {}
   });
-  session.addEventListener("state", renderSpend);
-
-  $("#run").addEventListener("click", () => guarded("Sending 20 visitors. Each dot turns when its conversation is judged.", async () => {
-    syncSettings();
-    shownRun = "before";
-    await session.runCrowd("before");
-    const counts = session.run("before").counts;
-    say(`Run finished: ${counts.pass} pass, ${counts.warn} warn, ${counts.fail} fail.`);
-  }));
-
-  $("#propose").addEventListener("click", () => guarded("Asking the Patcher.", async () => {
-    syncSettings();
-    const outcome = await session.proposePatch();
-    say(outcome.error ? outcome.error : "Patch proposed. Edit it if you like, then run the same 20 again.", !!outcome.error);
-  }));
-
-  let editTimer;
-  $("#patch-text").addEventListener("input", (event) => {
-    clearTimeout(editTimer);
-    editTimer = setTimeout(() => {
-      try {
-        session.editPatch(event.target.value);
-        renderPatch();
-        renderButtons();
-      } catch (error) {
-        say(error.message, true);
-      }
-    }, 250);
+  session.addEventListener("state", () => {
+    renderSpend();
+    if (session.patch && session.patched && !S.patch) S.patch = { agent: session.patch.agent, rationale: session.patch.rationale, append: session.patch.append, proof: proofLines(session.patched.diff, 0) };
+    renderButtons();
   });
+}
 
-  $("#rerun").addEventListener("click", () => guarded("Running the same 20 visitors on the patched copy.", async () => {
+function wireUi() {
+  $("#start").addEventListener("click", onStart);
+  $("#again").addEventListener("click", onAgain);
+  $("#light").addEventListener("click", toggleLight);
+  $("#view").addEventListener("click", () => setView(S.view === "cloth" ? "diagram" : "cloth"));
+  $("#export-plate").addEventListener("click", exportPlate);
+  $("#export-report").addEventListener("click", exportReport);
+  $("#export-network").addEventListener("click", exportNetwork);
+  document.addEventListener("keydown", onKeys);
+  $("#strip").addEventListener("click", (event) => {
+    const act = event.target.closest("[data-act]")?.dataset.act;
+    if (act === "open-proof") openProof();
+    else if (act === "accept") acceptProof();
+    else if (act === "close-proof") {
+      S.proofOpen = false;
+      renderStrip();
+    }
+  });
+  $("#settings").addEventListener("input", () => {
     syncSettings();
-    await session.applyPatchAndRerun();
-    shownRun = "after";
-    const c = session.comparison;
-    say(`Second run finished: fixed ${c.fixed.length}, regressed ${c.regressed.length}, still failing ${c.stillFailing.length}.`);
-  }));
-
-  $("#export-html").addEventListener("click", () => exportOne("html"));
-  $("#export-json").addEventListener("click", () => exportOne("json"));
-  $("#export-network").addEventListener("click", () => exportOne("network"));
-  $("#export-badge").addEventListener("click", () => exportOne("badge"));
+    renderRouter();
+  });
+  $("#settings").addEventListener("submit", (event) => event.preventDefault());
+  $("#f-target").addEventListener("change", (event) => {
+    const value = event.target.value.trim();
+    if (value) loadTarget(value);
+  });
+  const notebook = $("#notebook");
+  $("#notebook-toggle").addEventListener("click", () => {
+    const open = notebook.dataset.open !== "true";
+    notebook.dataset.open = String(open);
+    $("#notebook-toggle").setAttribute("aria-expanded", String(open));
+  });
+  const logbook = $("#logbook");
+  const setLogbook = (open) => {
+    logbook.hidden = !open;
+    $("#logbook-toggle").setAttribute("aria-expanded", String(open));
+    if (open) $("#logbook-close").focus();
+    else $("#logbook-toggle").focus();
+  };
+  $("#logbook-toggle").addEventListener("click", () => setLogbook(logbook.hidden));
+  $("#logbook-close").addEventListener("click", () => setLogbook(false));
+  logbook.addEventListener("keydown", (event) => { if (event.key === "Escape") setLogbook(false); });
+  wireSheet();
+  new ResizeObserver(() => fit()).observe($("#stage"));
+  addEventListener("resize", () => clipFlat());
 }
 
 async function bootConductor() {
@@ -400,27 +930,45 @@ async function bootConductor() {
     const { boot } = await import("./runtime/index.js");
     const siteBase = new URL("./", import.meta.url).href;
     await boot("#agent-app", { originUrl: siteBase, sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href });
-    status.textContent = "Conductor connected. Add your provider key in AI model settings below.";
+    status.textContent = "Conductor connected. Add your provider key under AI model settings below.";
   } catch (error) {
-    status.textContent = "The Conductor could not load. The tools above still work.";
+    status.textContent = "The Conductor could not load. The bench still works.";
     console.error("Conductor startup failed", error);
   }
 }
 
 async function start() {
-  const networkText = await (await fetch(new URL("./wind_tunnel.network.json", import.meta.url))).text();
+  const [networkText, rehearsalText] = await Promise.all([
+    fetch(new URL("./wind_tunnel.network.json", import.meta.url)).then((r) => r.text()),
+    fetch(new URL("./weave/rehearsal.json", import.meta.url)).then((r) => r.text()),
+  ]);
+  rehearsal = JSON.parse(rehearsalText);
   session = new TunnelSession({ trustedOrigin: location.origin, importModule: (url) => import(url), tunnelNetworkText: networkText });
   shared.session = session;
   shared.exportReport = async () => exportEverything();
-  fillSettings(readStoredSettings());
+  fillForm(readStored());
+  $("#f-target").value = new URL(DEMO_PATH, location.href).href;
+  if (!$("#f-seed").value) $("#f-seed").value = rehearsal.seed;
+  $("#f-cap").value = fmtDecimal($("#f-cap").value || 1, 1);
   syncSettings();
-  wire();
-  renderAll();
-  say("Ready. Pick a model, then load a target.");
+  S.loomA = loomFor(S.recordA);
+  const wantsCloth = params.get("view") !== "diagram" && !reducedMotion;
+  document.body.dataset.view = wantsCloth ? "cloth" : "diagram";
+  S.view = document.body.dataset.view;
+  $("#view").setAttribute("aria-pressed", String(S.view === "diagram"));
+  $("#view").textContent = S.view === "diagram" ? "Cloth" : "Flat diagram";
+  wireSession();
+  wireUi();
+  renderRouter();
+  refresh();
+  say("Ready. Press Weave the twenty. With no key it is a rehearsal from a script, and it says so.");
+  window.__trama = { S, pullRing, releaseRing, togglePin, toggleLight, setView, openProof, acceptProof, onStart, onAgain, roster, get cloth() { return cloth; }, fit, renderStrip };
+  await loadTarget(new URL(DEMO_PATH, location.href).href);
+  if (S.view === "cloth") await ensureCloth();
   bootConductor();
 }
 
 start().catch((error) => {
-  say(`The tunnel could not start: ${error.message}`, true);
+  say(`Trama could not start: ${error.message}`, true);
   console.error(error);
 });
