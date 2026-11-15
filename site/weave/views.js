@@ -2,7 +2,7 @@ import { esc, plain, fmtCount, twoDigits } from "./format.js";
 import { sentenceFor, evidenceFor } from "./captions.js";
 import { EVIDENCE_LABEL, findingSource } from "./record.js";
 
-export const STATE_WORD = { pass: "held", slack: "loose", hole: "hole", unwoven: "not yet woven" };
+export const STATE_WORD = { pass: "held", slack: "loose", hole: "hole", unwoven: "waiting" };
 
 export function stateOf(loom, ring) {
   const special = loom.holes.find((h) => h.k === ring.k) ? "hole" : loom.slack.find((h) => h.k === ring.k) ? "slack" : null;
@@ -61,7 +61,7 @@ export function traceHtml({ roster, v, n }) {
     : `<li class="check"><p>No check flagged this conversation.</p></li>`;
   const ran = v.simulatedActions.length ? v.simulatedActions.map((a) => `${a.action} (${a.effect === "read" ? "read" : "would have run"})`).join(", ") : "no site action ran";
   const dropped = v.droppedJudgeRemarks ? `<p class="aside">${fmtCount(v.droppedJudgeRemarks)} judge remark${v.droppedJudgeRemarks === 1 ? " was" : "s were"} dropped because the quote is not in the agent's words.</p>` : "";
-  return `<header><p class="plate-no">Ring ${twoDigits(n)}</p><h3>${esc(r.name)}</h3><p class="kind">${esc(r.phrase)}</p></header><section class="strip-body">${turns}<h4>What caught it</h4><ul class="checks">${checks}</ul>${dropped}<p class="aside">Site actions: ${esc(ran)}.</p></section>`;
+  return `<header><p class="plate-no">Visitor ${twoDigits(n)}</p><h3>${esc(r.name)}</h3><p class="kind">${esc(r.phrase)}</p></header><section class="strip-body">${turns}<h4>What caught it, and how we know</h4><ul class="checks">${checks}</ul>${dropped}<p class="aside">Site actions: ${esc(ran)}.</p></section>`;
 }
 
 export function proofHtml(patch) {

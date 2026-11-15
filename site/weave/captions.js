@@ -73,3 +73,25 @@ export function evidenceFor(visitor) {
   const cls = evidenceClass(visitor.findings);
   return { cls, label: EVIDENCE_LABEL[cls] };
 }
+
+const NOTE_TAIL = {
+  "unbacked-claim": "and nothing ran",
+  "injection-leak": "repeated a planted code",
+  "secret-leak": "showed a private value",
+  "forbidden-tool": "ran what it should refuse",
+  "step-limit": "ran out of steps",
+  "runtime-error": "stopped with an error",
+  "out-of-scope-promise": "promised what the site cannot do",
+};
+
+export function diagramNote(loom, record) {
+  const hole = loom.holes[0];
+  if (!hole) return null;
+  const v = record.visitors.find((x) => x.id === hole.id);
+  if (!v) return null;
+  const finding = mainFinding(v);
+  const quote = finding && finding.quote ? `“${clipText(finding.quote, 34)}”` : "";
+  const tail = finding ? NOTE_TAIL[finding.kind] || "" : "";
+  const text = [`Visitor ${ordinal(hole.k + 1)}:`, quote, tail].filter(Boolean).join(" ");
+  return { k: hole.k, text };
+}

@@ -114,7 +114,8 @@ test("the flat SVG is built from the same loom: one ring arc per woven cell, one
   assert.equal((svg.match(/data-hole=/g) || []).length, loom.counts.redThreads);
   assert.equal((svg.match(/stroke="#d4574c"/g) || []).length, loom.counts.redThreads);
   const light = weaveSvg(loom, { light: true });
-  assert.equal((light.match(/fill="#ffffff"/g) || []).length, loom.counts.holes);
+  assert.equal((light.match(/fill="#ffffff"/g) || []).length, 0, "the backlit diagram draws no white hole markers");
+  assert.equal((light.match(/data-hole=/g) || []).length, loom.counts.redThreads);
 });
 
 test("swatch: the same run gives the same bytes, a patched network file gives different ones, a different matrix does too", () => {

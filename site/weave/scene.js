@@ -1,6 +1,7 @@
 import * as THREE from "./vendor/three.module.min.js";
 import { PALETTE } from "./palette.js";
 import { sampleProfile, cellFrame, BRIM_RADIUS, CROWN_HEIGHT } from "./crown.js";
+import { patchedCell } from "./gestures.js";
 import { VERTEX, FRAGMENT, THREAD_VERTEX, THREAD_FRAGMENT, GROUND_VERTEX, GROUND_FRAGMENT } from "./straw.glsl.js";
 
 THREE.ColorManagement.enabled = false;
@@ -30,7 +31,7 @@ export function webglAvailable() {
   }
 }
 
-export function createCloth(canvas, { reducedMotion = false, onHover = () => {} } = {}) {
+export function createCloth(canvas, { reducedMotion = false, onFrame = () => {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
@@ -47,6 +48,8 @@ export function createCloth(canvas, { reducedMotion = false, onHover = () => {} 
     uSheet: { value: -2 },
     uHasB: { value: 0 },
     uStrands: { value: 16 },
+    uRings: { value: 20 },
+    uPatch: { value: new THREE.Vector2(-1, -1) },
     uSeed: { value: 0 },
     uLight: { value: 0 },
     uStrawHigh: { value: color(PALETTE.strawHigh) },
@@ -65,7 +68,7 @@ export function createCloth(canvas, { reducedMotion = false, onHover = () => {} 
   const groundMaterial = new THREE.ShaderMaterial({
     vertexShader: GROUND_VERTEX,
     fragmentShader: GROUND_FRAGMENT,
-    uniforms: { uInk: { value: color(PALETTE.ink) }, uGlow: uniforms.uGlow, uLight: uniforms.uLight },
+    uniforms: { uShadow: { value: color("#5a4528") }, uGlow: uniforms.uGlow, uLight: uniforms.uLight },
     transparent: true,
     depthWrite: false,
   });
@@ -87,7 +90,7 @@ export function createCloth(canvas, { reducedMotion = false, onHover = () => {} 
   let running = false;
   let visible = true;
   let raf = 0;
-  let layout = { shiftX: 0.665, radius: 0.46, mobile: false, width: 1, height: 1 };
+  let layout = { shiftX: 0.665, radius: 0.43, mobile: false, width: 1, height: 1 };
   let sheetFraction = null;
   let lean = { value: 0 };
   const clock = performance.now();
@@ -98,11 +101,7 @@ export function createCloth(canvas, { reducedMotion = false, onHover = () => {} 
       group.remove(mesh);
       mesh.geometry.dispose();
     }
-    for (const t of threads) {
-      group.remove(t.mesh);
-      t.mesh.geometry.dispose();
-    }
-    threads = [];
+    clearThreads();
     weftMesh = warpMesh = null;
   }
 
@@ -154,7 +153,7 @@ export function createCloth(canvas, { reducedMotion = false, onHover = () => {} 
     };
     const makeGeometry = () => {
       const geometry = new THREE.InstancedBufferGeometry();
-      const base = new THREE.PlaneGeometry(1, 1, 10, 3);
+      const base = new THREE.PlaneGeometry(1, 1, 11, 3);
       geometry.index = base.index;
       geometry.setAttribute("position", base.getAttribute("position"));
       for (const [name, attr] of Object.entries(attrs)) geometry.setAttribute(name, attr);
@@ -168,9 +167,10 @@ export function createCloth(canvas, { reducedMotion = false, onHover = () => {} 
     group.add(warpMesh, weftMesh);
     state = { T, R, N, attrs, frameList, loomA, loomB: loomB || null, aState, aWoven, aMend };
     wovenAmount = new Float32Array(R);
-    uniforms.uStrands.value = T;
-    weftMaterial.uniforms.uStrands.value = T;
-    warpMaterial.uniforms.uStrands.value = T;
+    for (const material of [weftMaterial, warpMaterial]) {
+      material.uniforms.uStrands.value = T;
+      material.uniforms.uRings.value = R;
+    }
     applyStates(loomA, loomB);
   }
 
@@ -186,8 +186,22 @@ export function createCloth(canvas, { reducedMotion = false, onHover = () => {} 
     warpMaterial.uniforms.uHasB.value = hasB;
     state.loomA = loomA;
     state.loomB = loomB || null;
+    const patch = patchedCell(uniforms.uSeed.value, loomA);
+    for (const material of [weftMaterial, warpMaterial]) material.uniforms.uPatch.value.set(patch.k, patch.i);
     syncThreads(loomA, loomB);
     dirty = true;
+  }
+
+  function clearThreads() {
+    for (const t of threads) {
+      group.remove(t.mesh);
+      t.mesh.geometry.dispose();
+      for (const knot of t.knots) {
+        group.remove(knot);
+        knot.geometry.dispose();
+      }
+    }
+    threads = [];
   }
 
   function holeKey(loom) {
@@ -198,11 +212,7 @@ export function createCloth(canvas, { reducedMotion = false, onHover = () => {} 
     const key = `${holeKey(loomA)}|${holeKey(loomB)}`;
     if (state.threadKey === key) return;
     state.threadKey = key;
-    for (const t of threads) {
-      group.remove(t.mesh);
-      t.mesh.geometry.dispose();
-    }
-    threads = [];
+    clearThreads();
     buildThreads(loomA, loomB);
   }
 
@@ -229,7 +239,15 @@ export function createCloth(canvas, { reducedMotion = false, onHover = () => {} 
     mesh.frustumCulled = false;
     mesh.visible = false;
     group.add(mesh);
-    return { mesh, total: geometry.index.count, hole, center: new THREE.Vector3(...f.P) };
+    const knots = [curve.getPoint(0.02), curve.getPoint(0.98)].map((at, n) => {
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(radius * (n === 0 ? 2.5 : 2.0), 10, 8).scale(1.25, 0.8, 1), threadMaterial);
+      knot.position.copy(at);
+      knot.frustumCulled = false;
+      knot.visible = false;
+      group.add(knot);
+      return knot;
+    });
+    return { mesh, knots, total: geometry.index.count, hole, center: new THREE.Vector3(...f.P) };
   }
 
   function buildThreads(loomA, loomB) {
@@ -260,6 +278,7 @@ export function createCloth(canvas, { reducedMotion = false, onHover = () => {} 
       else show = inA && !mended;
       t.mesh.visible = show && growth > 0.01;
       t.mesh.geometry.setDrawRange(0, Math.floor(t.total * Math.min(1, growth)));
+      for (const knot of t.knots) knot.visible = show && growth > 0.97;
     }
   }
 
@@ -282,12 +301,12 @@ export function createCloth(canvas, { reducedMotion = false, onHover = () => {} 
   function placeCamera() {
     const w = layout.width;
     const h = layout.height;
-    const elevation = layout.mobile ? 31 : 51;
-    const radiusPx = layout.mobile ? w * 0.98 : h * layout.radius;
+    const elevation = layout.mobile ? 47 : 51;
+    const radiusPx = layout.mobile ? Math.min(w * 0.46, h * 0.5) : h * layout.radius;
     const fov = camera.fov;
     const dist = (BRIM_RADIUS * 0.5 * h) / (radiusPx * Math.tan((fov * Math.PI) / 360));
     const leanAmount = lean.value;
-    const target = new THREE.Vector3(0, CROWN_HEIGHT * (layout.mobile ? 0.5 : 0.38), 0);
+    const target = new THREE.Vector3(0, CROWN_HEIGHT * (layout.mobile ? 0.3 : 0.38), 0);
     if (pull.ring >= 0 && state) {
       const f = state.frameList[pull.ring * state.T];
       target.y += (f.P[1] - target.y) * leanAmount * 0.5;
@@ -299,8 +318,8 @@ export function createCloth(canvas, { reducedMotion = false, onHover = () => {} 
     camera.position.set(Math.sin(az) * Math.cos(el) * d + target.x, Math.sin(el) * d + target.y, Math.cos(az) * Math.cos(el) * d + target.z);
     camera.up.set(0, 1, 0);
     camera.lookAt(target);
-    const cx = layout.mobile ? 0.5 : layout.shiftX;
-    const cy = layout.mobile ? 0.44 : 0.5;
+    const cx = layout.mobile ? 0.5 : layout.shiftX + 0.075 * leanAmount;
+    const cy = layout.mobile ? 0.5 : 0.465;
     camera.setViewOffset(w, h, (0.5 - cx) * w, (0.5 - cy) * h, w, h);
     camera.updateMatrixWorld();
     group.updateMatrixWorld(true);
@@ -355,6 +374,7 @@ export function createCloth(canvas, { reducedMotion = false, onHover = () => {} 
       updateThreadVisibility();
       renderer.render(scene, camera);
       dirty = false;
+      onFrame();
     }
     if (moving || tweens.size || pull.value !== pull.target || light.value !== light.target) raf = requestAnimationFrame(frame);
     else running = false;
@@ -401,7 +421,7 @@ export function createCloth(canvas, { reducedMotion = false, onHover = () => {} 
     kick();
   }
 
-  function weaveRing(k, ms = 900) {
+  function weaveRing(k, ms = 1500) {
     if (!state) return;
     if (reducedMotion) {
       settleRing(k);
@@ -498,6 +518,14 @@ export function createCloth(canvas, { reducedMotion = false, onHover = () => {} 
     return best;
   }
 
+  function project(k, i) {
+    if (!state || !state.frameList[k * state.T + i]) return null;
+    const f = state.frameList[k * state.T + i];
+    const rect = canvas.getBoundingClientRect();
+    const v = new THREE.Vector3(f.P[0], f.P[1], f.P[2]).applyMatrix4(group.matrixWorld).project(camera);
+    return { x: (v.x * 0.5 + 0.5) * rect.width, y: (-v.y * 0.5 + 0.5) * rect.height };
+  }
+
   function renderNow() {
     if (!state) return;
     placeCamera();
@@ -512,5 +540,5 @@ export function createCloth(canvas, { reducedMotion = false, onHover = () => {} 
     renderer.dispose();
   }
 
-  return { setLoom, update, setLoomB, weaveRing, settleAll, resetWeaving, setPull, setLight, setSheet, mend, setPointer, pick, resize, renderNow, dispose, info: () => ({ instances: state ? state.N : 0, quadsPerInstance: 10 * 3 * 2, strands: state ? state.T : 0, rings: state ? state.R : 0, threads: threads.map((t) => ({ k: t.hole.k, i: t.hole.i, visible: t.mesh.visible, drawn: t.mesh.geometry.drawRange.count, total: t.total })) }) };
+  return { setLoom, update, setLoomB, weaveRing, settleAll, resetWeaving, setPull, setLight, setSheet, mend, setPointer, pick, project, resize, renderNow, dispose, info: () => ({ instances: state ? state.N : 0, quadsPerInstance: 11 * 3, strands: state ? state.T : 0, rings: state ? state.R : 0, threads: threads.map((t) => ({ k: t.hole.k, i: t.hole.i, visible: t.mesh.visible, drawn: t.mesh.geometry.drawRange.count, total: t.total })) }) };
 }

@@ -2,12 +2,12 @@ import PERSONAS from "../tunnel/personas.json" with { type: "json" };
 import { twoDigits } from "./format.js";
 
 const NAMES = [
-  "Marisol Quiroga", "Teodoro Brandt", "Ileana Rojas", "Ansel Okafor",
+  "Carmen Ortiz", "Peter Hughes", "Ileana Rojas", "Samuel Adeyemi",
   "Dario Pell", "Noelia Vargas", "Hugo Ferreyra",
   "Mei-Ling Tan", "Jorge Cedeno", "Anneke Visser",
-  "Rosalba Montes", "Ignacio Peralta", "Wren Halloran",
+  "Rosalba Montes", "Ignacio Peralta", "Grace Mbeki",
   "Cristobal Andrade", "Petra Lindqvist", "Marcelo Zurita", "Odalys Benitez",
-  "Fenwick Gale", "Sabina Moreira", "Lucho Arteaga",
+  "Walter Brandt", "Sabina Moreira", "Lucho Arteaga",
 ];
 
 const PHRASES = {

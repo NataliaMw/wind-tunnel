@@ -1,0 +1,12 @@
+import { chromium } from "playwright-core";
+import { spawn } from "node:child_process";
+const server = spawn("node", ["scripts/serve.mjs", "8811"], { stdio: "ignore" });
+await new Promise((r) => setTimeout(r, 800));
+const browser = await chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+page.on("pageerror", (e) => console.log("pageerror", e.message));
+page.on("console", (m) => console.log("console", m.type(), m.text().slice(0, 300)));
+await page.goto("http://127.0.0.1:8811/", { waitUntil: "networkidle" });
+await page.waitForTimeout(2500);
+await page.screenshot({ path: process.env.SHOT || "/tmp/x.png" });
+await browser.close(); server.kill();

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Trama: a wind tunnel for agentic websites</title>
-  <meta name="description" content="Twenty synthetic visitors are woven through an agentic website's declared capabilities. Where the agent fails, a stitch drops and shows light. Patch it and weave the same twenty again.">
+  <meta name="description" content="Twenty synthetic visitors are woven through an agentic website's declared capabilities. Where the agent fails, a stitch drops and shows light. Patch it and run the same twenty again.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
@@ -13,37 +13,36 @@
 <body data-view="cloth" data-light="off" data-phase="idle">
   <a class="skip" href="#ledger">Skip to the pass and fail table</a>
 
-  <header class="mast">
-    <h1 class="wordmark">
-      <svg viewBox="0 0 600 210" role="img" aria-label="Trama">
-        <g class="wm-shadow"><text x="14" y="176">Trama</text></g>
-        <g class="wm-face"><text x="6" y="168">Trama</text></g>
-        <line class="wm-rule" x1="10" y1="196" x2="468" y2="188"/>
-      </svg>
-    </h1>
-    <p class="subtitle">A wind tunnel for agentic websites.</p>
-  </header>
-
   <div class="layout">
     <aside id="notebook" class="notebook" aria-label="Field notebook" data-open="false">
-      <button type="button" id="notebook-toggle" class="sheet-handle" aria-expanded="false" aria-controls="notebook-body"><span>Field notebook</span><span id="notebook-glance" class="glance">20 visitors, none woven yet</span></button>
+      <button type="button" id="notebook-toggle" class="sheet-handle" aria-expanded="false" aria-controls="notebook-body"><span>Field notebook</span><span id="notebook-glance" class="glance">20 visitors, none run yet</span></button>
       <div id="notebook-body" class="notebook-body">
-        <div class="mast-space"></div>
-        <p class="lede">Twenty visitors cross a site's declared capabilities, one weft thread each. Where the agent holds, the stitch holds. Where it breaks, a stitch drops and you can see light through the hole.</p>
+        <header class="mast mast-desk">
+          <h1 class="wordmark">
+            <svg viewBox="0 0 330 128" role="img" aria-label="Trama">
+              <text class="wm-echo" x="9" y="104" textLength="312" lengthAdjust="spacing">Trama</text>
+              <text class="wm-face" x="3" y="98" textLength="312" lengthAdjust="spacing">Trama</text>
+              <line class="wm-rule" x1="6" y1="116" x2="268" y2="110"/>
+            </svg>
+          </h1>
+          <p class="subtitle">A wind tunnel for agentic websites.</p>
+        </header>
+        <p class="lede">Twenty made-up visitors try your agent, each at one thing the site says it can do. Where the agent fails, the cloth drops a stitch.</p>
 
-        <form id="settings" class="fieldnotes" autocomplete="off" aria-labelledby="h-notes">
-          <h2 id="h-notes" class="sr-only">Settings</h2>
-          <div class="field"><label for="f-target">Target</label><input id="f-target" name="target" type="url" inputmode="url" spellcheck="false" placeholder="address of an agent-manifest.json"><p class="field-note" id="target-note">Loading the guesthouse.</p></div>
-          <div class="field"><label for="f-key">Key</label><input id="f-key" name="apiKey" type="password" autocomplete="off" placeholder="stays in this browser"><p class="field-note">Never saved, never sent anywhere except the provider below.</p></div>
-          <div class="field"><label for="f-provider">Provider</label><input id="f-provider" name="routerUrl" type="url" spellcheck="false" placeholder="https://api.openai.com/v1"></div>
-          <div class="field"><label for="f-model">Model</label><input id="f-model" name="model" type="text" spellcheck="false" placeholder="model name"></div>
-          <div class="field pair">
-            <div><label for="f-seed">Seed</label><input id="f-seed" name="seed" type="text" value="tunnel-1" spellcheck="false"></div>
-            <div><label for="f-cap">Spend cap, USD</label><input id="f-cap" name="maxUsd" type="text" inputmode="decimal" pattern="[0-9]+([.][0-9]+)?" value="1.0"></div>
-          </div>
-          <input type="hidden" name="priceInPerM" value="0.1"><input type="hidden" name="priceOutPerM" value="0.4"><input type="hidden" name="maxTurns" value="3">
-          <label class="check"><input type="checkbox" name="judge" checked><span>Ask a judge model to quote what the code cannot count</span></label>
-          <p id="router-line" class="router-line" aria-live="polite"></p>
+        <form id="settings" class="own-model" autocomplete="off" aria-label="Model settings">
+          <details id="own-model">
+            <summary><span>Bring your own model</span><span id="own-glance" class="own-glance"></span></summary>
+            <p class="own-note">Without a key the run is a scripted rehearsal and no model is called. A key stays in this browser and goes only to the provider you name.</p>
+            <div class="field"><label for="f-key">API key</label><input id="f-key" name="apiKey" type="password" autocomplete="off" placeholder="stays in this browser"></div>
+            <div class="field"><label for="f-provider">Provider address</label><input id="f-provider" name="routerUrl" type="url" spellcheck="false" placeholder="https://api.openai.com/v1"></div>
+            <div class="field"><label for="f-model">Model</label><input id="f-model" name="model" type="text" spellcheck="false" placeholder="model name"></div>
+            <div class="field pair">
+              <div><label for="f-seed">Seed</label><input id="f-seed" name="seed" type="text" value="tunnel-1" spellcheck="false"></div>
+              <div><label for="f-cap">Spend cap, USD</label><input id="f-cap" name="maxUsd" type="text" inputmode="decimal" pattern="[0-9]+([.][0-9]+)?" value="1.0"></div>
+            </div>
+            <input type="hidden" name="priceInPerM" value="0.1"><input type="hidden" name="priceOutPerM" value="0.4"><input type="hidden" name="maxTurns" value="3">
+            <label class="check"><input type="checkbox" name="judge" checked><span>Ask a judge model to quote what the code cannot count</span></label>
+          </details>
           <p id="spend" class="spend" aria-live="off"></p>
         </form>
 
@@ -63,19 +62,41 @@
     <section id="stage" class="stage" aria-label="The cloth">
       <canvas id="cloth" aria-hidden="true"></canvas>
       <div id="flat" class="flat" aria-hidden="false"></div>
+      <div class="mast mast-mob">
+        <svg viewBox="0 0 330 128" role="img" aria-label="Trama">
+          <text class="wm-echo" x="9" y="104" textLength="312" lengthAdjust="spacing">Trama</text>
+          <text class="wm-face" x="3" y="98" textLength="312" lengthAdjust="spacing">Trama</text>
+          <line class="wm-rule" x1="6" y1="116" x2="268" y2="110"/>
+        </svg>
+        <p class="subtitle">A wind tunnel for agentic websites.</p>
+      </div>
+      <div class="tray">
+        <div class="tray-target">
+          <label for="f-target">Site to test</label>
+          <input id="f-target" name="target" type="url" inputmode="url" spellcheck="false" placeholder="address of an agent-manifest.json">
+          <p class="field-note" id="target-note">Loading the guesthouse.</p>
+          <p id="router-line" class="router-line" aria-live="polite"></p>
+        </div>
+        <button type="button" id="start" class="btn primary">Run the 20 visitors</button>
+      </div>
       <div id="sheet" class="sheet" hidden>
         <p id="sheet-label" class="sheet-label"></p>
-        <button type="button" id="sheet-handle" class="sheet-grip" role="slider" aria-label="Acetate sheet: second run laid over the first. Arrow keys move it." aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-orientation="horizontal"></button>
+        <button type="button" id="sheet-handle" class="sheet-grip" role="slider" aria-label="Clear overlay: the second run laid over the first. Arrow keys move it." aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-orientation="horizontal"></button>
       </div>
+      <svg id="leader" class="leader" aria-hidden="true"></svg>
       <aside id="strip" class="strip" hidden aria-live="polite" aria-label="Notebook strip for the pulled thread"></aside>
-      <p id="museum-label" class="museum-label" role="status" aria-live="polite"></p>
-      <div class="bench" role="toolbar" aria-label="Weaving controls">
-        <button type="button" id="start" class="btn primary">Weave the twenty</button>
-        <button type="button" id="again" class="btn" disabled>Weave again</button>
-        <button type="button" id="light" class="btn" aria-pressed="false" title="Light through (L)">Light through <kbd>L</kbd></button>
-        <button type="button" id="view" class="btn quiet" aria-pressed="false">Flat diagram</button>
+      <div id="legend" class="legend" hidden></div>
+      <div class="caption">
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <p id="museum-label" class="museum-label" aria-live="polite"></p>
+        <div class="bench" role="toolbar" aria-label="Controls">
+          <button type="button" id="again" class="btn" disabled><span class="full">Run again on the patch</span><span class="short">Run again</span></button>
+          <div class="views" role="group" aria-label="View">
+            <button type="button" id="light" class="toggle" aria-pressed="false" title="Light through (L)">Light through <kbd>L</kbd></button>
+            <button type="button" id="view" class="toggle" aria-pressed="false">Flat diagram</button>
+          </div>
+        </div>
       </div>
-      <p id="status" class="status" role="status" aria-live="polite"></p>
     </section>
   </div>
 
@@ -98,11 +119,13 @@
     <div id="plate-figure" class="plate-figure" role="group" aria-label="The swatch plate"></div>
   </section>
 
-  <button type="button" id="logbook-toggle" class="logbook-toggle" aria-expanded="false" aria-controls="logbook">Weaver's logbook</button>
-  <aside id="logbook" class="logbook" aria-label="Weaver's logbook" hidden>
+  <button type="button" id="logbook-toggle" class="logbook-toggle" aria-expanded="false" aria-controls="logbook">Logbook</button>
+  <aside id="logbook" class="logbook" aria-label="Logbook" hidden>
     <button type="button" id="logbook-close" class="btn quiet logbook-close">Close</button>
-    <h2>Weaver's logbook</h2>
-    <p class="hint">This page is itself an open agentic website. Its <a href="agent-manifest.json">agent-manifest.json</a> and <a href="wind_tunnel.network.json">wind_tunnel.network.json</a> describe a Conductor with a persona writer, a visitor, a judge and a patcher. The Conductor drives the same controls as the bench, and asks before it spends your tokens.</p>
+    <h2>Logbook</h2>
+    <p class="hint">Entries are written from the run as it happens. Below them is the Conductor: this page is itself an open agentic website, and its <a href="agent-manifest.json">agent-manifest.json</a> and <a href="wind_tunnel.network.json">wind_tunnel.network.json</a> describe agents that drive the same controls. It asks before it spends your tokens.</p>
+    <div id="entries"></div>
+    <h3 class="conductor-head">Write to the Conductor</h3>
     <p id="assistant-status" role="status">Connecting the Conductor.</p>
     <div id="agent-app">
       <div data-ns-slot="header"></div>

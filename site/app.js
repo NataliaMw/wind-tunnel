@@ -5,13 +5,14 @@ import { proofLines } from "./weave/proof.js";
 import { buildRoster } from "./weave/roster.js";
 import { buildLoom, compareLooms, repairedCells, holeStrand, strandKey, SCOPE } from "./weave/loom.js";
 import { visitorRecord, countShown } from "./weave/record.js";
-import { weaveGroup, GEOMETRY } from "./weave/render-svg.js";
+import { diagramSvg, spokeNumbers, GEOMETRY } from "./weave/render-svg.js";
+import { logEntries, entriesHtml } from "./weave/logbook.js";
 import { notebookTable, tagsHtml, stateOf, STATE_WORD, traceHtml, proofHtml, compareLine } from "./weave/views.js";
 import { plateSvg, plateNumber } from "./weave/swatch.js";
 import { buildTramaReport, download } from "./weave/export.js";
 import { mendVisitor } from "./weave/live.js";
 import { fmtUsd, fmtDecimal, plain, twoDigits, esc } from "./weave/format.js";
-import { sentenceFor } from "./weave/captions.js";
+import { sentenceFor, diagramNote } from "./weave/captions.js";
 
 const $ = (selector) => document.querySelector(selector);
 const params = new URLSearchParams(location.search);
@@ -122,10 +123,11 @@ function renderRouter() {
   const settings = formSettings();
   const line = $("#router-line");
   if (!settings.apiKey) {
-    line.innerHTML = `Router: <b>scripted rehearsal</b>. No model is called, the replies come from a script. Enter a key to weave with a real model.`;
+    line.innerHTML = `Router: <b>scripted rehearsal</b>. No model is called and the replies come from a script.`;
   } else {
     line.innerHTML = `Router: <b>${esc(routerLabel(settings))}</b>. A live run on your key, capped at ${esc(fmtUsd(settings.maxUsd))}.`;
   }
+  $("#own-glance").textContent = settings.apiKey ? `live, ${fmtUsd(settings.maxUsd)} cap` : "no key, rehearsal";
 }
 
 function renderSpend() {
@@ -198,15 +200,15 @@ function museum(k) {
   const loom = latestLoom();
   const ring = loom.rings[k];
   const r = roster[k];
-  $("#museum-label").textContent = `Ring ${twoDigits(r.n)}, ${r.name}, ${STATE_WORD[stateOf(loom, ring)]}`;
+  $("#museum-label").textContent = `Visitor ${twoDigits(r.n)}, ${r.name}: ${STATE_WORD[stateOf(loom, ring)]}`;
 }
 
 function glance() {
   const loom = S.loomA;
   const woven = loom.counts.woven;
-  let text = `${woven} of 20 woven, ${loom.counts.holes} ${loom.counts.holes === 1 ? "hole" : "holes"}`;
-  if (S.recordB && S.loomB && S.recordB.visitors.length === 20) text = `Second weave: ${compareLine(compareLooms(S.loomA, S.loomB))}`;
-  if (woven === 0) text = "20 visitors, none woven yet";
+  let text = `${woven} of 20 run, ${loom.counts.holes} ${loom.counts.holes === 1 ? "hole" : "holes"}`;
+  if (S.recordB && S.loomB && S.recordB.visitors.length === 20) text = `Second run: ${compareLine(compareLooms(S.loomA, S.loomB))}`;
+  if (woven === 0) text = "20 visitors, none run yet";
   $("#notebook-glance").textContent = text;
 }
 
@@ -217,15 +219,22 @@ function clipPx(svgBox, stageBox) {
 function renderFlat() {
   const holder = $("#flat");
   const tint = S.recordB && S.loomB ? repairedCells(S.loomA, S.loomB) : new Set();
-  const selected = S.selected;
-  const size = GEOMETRY.size;
   const label = `Flat weave diagram: ${S.loomA.counts.woven} of 20 rings woven, ${S.loomA.counts.holes} holes`;
-  const base = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" class="weave-svg" role="img" aria-label="${esc(label)}" data-layer="a">${weaveGroup(S.loomA, { light: S.light, selected })}</svg>`;
+  const base = diagramSvg(S.loomA, { light: S.light, selected: S.selected, note: diagramNote(S.loomA, S.recordA), numbers: true, label, layer: "a" });
   const over = S.recordB && S.loomB && S.loomB.counts.woven > 0
-    ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" class="weave-svg" aria-hidden="true" data-layer="b">${weaveGroup(S.loomB, { light: S.light, tint, prefix: "b-" })}</svg>`
+    ? diagramSvg(S.loomB, { light: S.light, tint, prefix: "b-", layer: "b" })
     : "";
   holder.innerHTML = base + over;
+  renderLegend();
   clipFlat();
+}
+
+function renderLegend() {
+  const legend = $("#legend");
+  const spokes = spokeNumbers(S.loomA);
+  const hasMend = !!(S.recordB && S.recordB.visitors.length);
+  legend.hidden = false;
+  legend.innerHTML = `<h3>Fig. 2. How to read it</h3><p class="aside">Each ring is one visitor, first at the centre. Each numbered spoke is one thing the site says it can do.</p><ol>${spokes.map((e) => `<li><b>${e.n}</b><span>${esc(e.label)}</span></li>`).join("")}</ol><dl><dt class="key-held"></dt><dd>held</dd><dt class="key-loose"></dt><dd>loose, not failed</dd><dt class="key-hole"></dt><dd>dropped stitch, tied off in red</dd>${hasMend ? `<dt class="key-mend"></dt><dd>repaired on the second run</dd>` : ""}</dl>`;
 }
 
 function clipFlat() {
@@ -246,10 +255,11 @@ function renderSheet() {
     return;
   }
   sheet.style.width = `${S.sheet * 100}%`;
+  sheet.dataset.side = S.sheet < 0.55 ? "out" : "in";
   const grip = $("#sheet-handle");
   grip.setAttribute("aria-valuenow", String(Math.round(S.sheet * 100)));
   const complete = S.recordB.visitors.length === 20;
-  $("#sheet-label").textContent = complete ? compareLine(compareLooms(S.loomA, S.loomB)) : `weaving again, ${S.recordB.visitors.length} of 20`;
+  $("#sheet-label").textContent = complete ? compareLine(compareLooms(S.loomA, S.loomB)) : `second run, ${S.recordB.visitors.length} of 20`;
   cloth?.setSheet(S.sheet);
   clipFlat();
 }
@@ -274,9 +284,14 @@ function renderPlate() {
 function renderButtons() {
   const busy = S.running;
   $("#start").disabled = busy;
-  $("#start").textContent = busy ? "Weaving" : S.loomA.counts.woven ? "Start over" : "Weave the twenty";
+  $("#start").textContent = busy ? "Running" : S.loomA.counts.woven ? "Start over" : "Run the 20 visitors";
   $("#again").disabled = busy || !S.patchAccepted || S.loomA.counts.woven < 20;
   $("#export-network").disabled = !session.patched;
+}
+
+function renderEntries() {
+  const entries = logEntries({ roster, recordA: S.recordA, recordB: S.recordB, loomA: S.loomA, loomB: S.loomB, patch: S.patch, mended: S.mended, router: routerLabel(), seed: session.settings.seed });
+  $("#entries").innerHTML = entriesHtml(entries, esc);
 }
 
 function layoutKeyOf(loom) {
@@ -295,6 +310,7 @@ function refresh() {
   renderButtons();
   renderSheet();
   renderFlat();
+  renderEntries();
   if (cloth) {
     const key = layoutKeyOf(S.loomA);
     if (key !== S.layoutKey) {
@@ -312,6 +328,7 @@ function refresh() {
     }
   }
   if (S.selected >= 0) renderStrip();
+  updateLeader();
 }
 
 function resetRun() {
@@ -356,11 +373,11 @@ function finishNote() {
   const loomA = S.loomA;
   if (S.recordB && S.recordB.visitors.length === 20) {
     const cmp = compareLooms(S.loomA, S.loomB);
-    return `Second weave done: ${compareLine(cmp)}${cmp.stillFailing.length ? `, ${cmp.stillFailing.length} still open` : ""}. Drag the aqua sheet across the first cloth.`;
+    return `Second run done: ${compareLine(cmp)}${cmp.stillFailing.length ? `, ${cmp.stillFailing.length} still open` : ""}. Drag the clear overlay across the first run.`;
   }
   const holes = loomA.counts.holes;
   const prefix = rehearsalMode() ? "Rehearsal finished" : "Run finished";
-  return holes ? `${prefix}: ${holes} ${holes === 1 ? "hole" : "holes"} in ${loomA.counts.woven} rings. Pull a thread with a red tie to read what happened.` : `${prefix}: 20 of 20 held and no red anywhere.`;
+  return holes ? `${prefix}: ${holes} of ${loomA.counts.woven} visitors got through a hole. Hold a tag, or press a red tie, to read what happened.` : `${prefix}: 20 of 20 held and no red anywhere.`;
 }
 
 async function playRehearsal(label) {
@@ -377,7 +394,7 @@ async function playRehearsal(label) {
     addVisitor(label, order[n]);
     if (!reducedMotion) {
       refresh();
-      say(`${label === "before" ? "Weaving" : "Weaving again"}: ring ${twoDigits(n + 1)} of 20, ${roster[roster.findIndex((r) => r.id === order[n].id)].name}.`);
+      say(`${label === "before" ? "Running" : "Running again"}: visitor ${twoDigits(n + 1)} of 20, ${roster[roster.findIndex((r) => r.id === order[n].id)].name}.`);
     }
   }
   if (reducedMotion) refresh();
@@ -411,7 +428,7 @@ async function runLive(label) {
   S.running = true;
   document.body.dataset.phase = label === "before" ? "weaving" : "reweaving";
   renderButtons();
-  say(label === "before" ? "Weaving the twenty on your model. Each ring appears when its visitor has been judged." : "Weaving the same twenty again on the patched copy.");
+  say(label === "before" ? "Running the twenty on your model. Each ring appears when its visitor has been judged." : "Running the same twenty again on the patched copy.");
   try {
     syncSettings();
     if (label === "before") await session.runCrowd("before");
@@ -451,7 +468,7 @@ async function onStart() {
     return;
   }
   if (rehearsalMode() && !S.targetIsDemo) {
-    say("The no-key rehearsal exists only for the Tidewhistle guesthouse. Enter a key to weave another site.", true);
+    say("The no-key rehearsal exists only for the Tidewhistle guesthouse. Enter a key to test another site.", true);
     return;
   }
   resetRun();
@@ -485,7 +502,7 @@ function renderStrip() {
   const v = record.visitors.find((x) => x.id === roster[S.selected].id);
   if (!v) {
     strip.hidden = false;
-    strip.innerHTML = `<header><p class="plate-no">Ring ${twoDigits(S.selected + 1)}</p><h3>${esc(roster[S.selected].name)}</h3><p class="kind">${esc(roster[S.selected].phrase)}</p></header><p class="aside">${esc(roster[S.selected].behaviour)} This ring is not woven yet.</p>`;
+    strip.innerHTML = `<header><p class="plate-no">Visitor ${twoDigits(S.selected + 1)}</p><h3>${esc(roster[S.selected].name)}</h3><p class="kind">${esc(roster[S.selected].phrase)}</p></header><p class="aside">${esc(roster[S.selected].behaviour)} This visitor has not run yet.</p>`;
     return;
   }
   const n = S.selected + 1;
@@ -495,7 +512,7 @@ function renderStrip() {
   if (failingA && !S.recordB) {
     if (S.proofOpen && S.patch) {
       proof = proofHtml(S.patch);
-      actions = `<div class="strip-actions"><button type="button" class="btn primary" data-act="accept">Accept, re-weave this hole</button><button type="button" class="btn quiet" data-act="close-proof">Not now</button></div>`;
+      actions = `<div class="strip-actions"><button type="button" class="btn primary" data-act="accept">Accept the patch, re-run this visitor</button><button type="button" class="btn quiet" data-act="close-proof">Not now</button></div>`;
     } else if (S.mended.has(v.id)) {
       actions = "";
     } else {
@@ -503,7 +520,7 @@ function renderStrip() {
     }
   }
   const mended = S.mended.get(v.id);
-  const mendNote = mended ? `<p class="aside">${esc(mended.holds ? `Re-woven on the patched copy: this visitor now holds. ${mended.sentence}` : `Re-woven on the patched copy and it still fails. The red thread stays. ${mended.sentence}`)}</p>` : "";
+  const mendNote = mended ? `<p class="aside">${esc(mended.holds ? `Run again on the patched copy: this visitor now holds. ${mended.sentence}` : `Run again on the patched copy and it still fails. The red thread stays. ${mended.sentence}`)}</p>` : "";
   strip.hidden = false;
   strip.innerHTML = `${traceHtml({ roster, v, n })}${proof}${mendNote}${actions}`;
 }
@@ -543,7 +560,7 @@ async function acceptProof() {
       const after = rehearsal.after.visitors.find((v) => v.id === id);
       S.mended.set(id, { holds: after.status !== "fail", sentence: sentenceFor(after, k + 1) });
     } else {
-      say("Re-weaving this one visitor on the patched copy.");
+      say("Running this one visitor again on the patched copy.");
       const record = await mendVisitor(session, id);
       S.mended.set(id, { holds: record.status !== "fail", sentence: sentenceFor(record, k + 1) });
     }
@@ -553,16 +570,37 @@ async function acceptProof() {
     if (hole && S.mended.get(id).holds) cloth?.mend(hole.k, hole.i, true);
     renderStrip();
     renderButtons();
-    say(S.mended.get(id).holds ? `Ring ${twoDigits(k + 1)} re-woven in aqua. The patch is accepted for the whole agent. Weave again to run all twenty on it.` : `Ring ${twoDigits(k + 1)} still fails on the patched copy. I would rather show you the one that is still red.`, !S.mended.get(id).holds);
+    say(S.mended.get(id).holds ? `Visitor ${twoDigits(k + 1)} re-run on the patch and it holds. The patch applies to the whole agent. Run again to put all twenty through it.` : `Visitor ${twoDigits(k + 1)} still fails on the patched copy. I would rather show you the one that is still red.`, !S.mended.get(id).holds);
   } catch (error) {
     say(String(error?.message || error), true);
   }
+}
+
+function updateLeader() {
+  const svg = $("#leader");
+  const strip = $("#strip");
+  const clear = () => { svg.innerHTML = ""; };
+  if (!cloth || S.selected < 0 || strip.hidden || innerWidth <= 900) return clear();
+  const hole = holeForRing(S.selected);
+  const i = hole ? hole.i : Math.floor(S.loomA.strands.length / 2);
+  const point = cloth.project(S.selected, i);
+  if (!point) return clear();
+  const stage = $("#stage").getBoundingClientRect();
+  const box = strip.getBoundingClientRect();
+  const sx = box.right - stage.left;
+  const sy = box.top - stage.top + 54;
+  const inside = point.x < sx + 14 || point.x > stage.width - 4 || point.y < 0 || point.y > stage.height - 120;
+  if (inside) return clear();
+  const mx = sx + (point.x - sx) * 0.55;
+  const my = Math.min(sy, point.y) - 26;
+  svg.innerHTML = `<path d="M${sx.toFixed(1)} ${sy.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${(point.x - 9).toFixed(1)} ${point.y.toFixed(1)}"/><circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="9"/>`;
 }
 
 function pullRing(k) {
   S.selected = k;
   cloth?.setPull(k);
   renderStrip();
+  updateLeader();
   museum(k);
   renderTags();
   if (document.body.dataset.view === "diagram") renderFlat();
@@ -573,6 +611,7 @@ function releaseRing() {
   cloth?.setPull(null);
   S.selected = -1;
   $("#strip").hidden = true;
+  updateLeader();
   renderTags();
   if (document.body.dataset.view === "diagram") renderFlat();
 }
@@ -680,7 +719,7 @@ async function ensureCloth() {
   try {
     const { createCloth, webglAvailable } = await import("./weave/scene.js");
     if (!webglAvailable()) throw new Error("no WebGL");
-    cloth = createCloth($("#cloth"), { reducedMotion });
+    cloth = createCloth($("#cloth"), { reducedMotion, onFrame: updateLeader });
     S.layoutKey = "";
     fit();
     refresh();
@@ -924,13 +963,29 @@ function wireUi() {
   addEventListener("resize", () => clipFlat());
 }
 
+function tidyConductor() {
+  const input = document.querySelector("#ns-input");
+  if (input) input.placeholder = "Write a line to the Conductor";
+  const send = document.querySelector("#ns-send");
+  if (send) send.textContent = "Send";
+  const clear = document.querySelector("#ns-newchat");
+  if (clear) clear.textContent = "Clear";
+  const settings = document.querySelector(".ns-settings");
+  if (settings) {
+    settings.open = false;
+    const summary = settings.querySelector("summary");
+    if (summary) summary.textContent = "Provider and key for the Conductor";
+  }
+}
+
 async function bootConductor() {
   const status = $("#assistant-status");
   try {
     const { boot } = await import("./runtime/index.js");
     const siteBase = new URL("./", import.meta.url).href;
     await boot("#agent-app", { originUrl: siteBase, sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href });
-    status.textContent = "Conductor connected. Add your provider key under AI model settings below.";
+    status.textContent = "Conductor connected. Its model settings are at the foot of this page.";
+    tidyConductor();
   } catch (error) {
     status.textContent = "The Conductor could not load. The bench still works.";
     console.error("Conductor startup failed", error);
@@ -961,7 +1016,7 @@ async function start() {
   wireUi();
   renderRouter();
   refresh();
-  say("Ready. Press Weave the twenty. With no key it is a rehearsal from a script, and it says so.");
+  say("Ready. Press Run the 20 visitors. With no key it is a rehearsal from a script, and it says so.");
   window.__trama = { S, pullRing, releaseRing, togglePin, toggleLight, setView, openProof, acceptProof, onStart, onAgain, roster, get cloth() { return cloth; }, fit, renderStrip };
   await loadTarget(new URL(DEMO_PATH, location.href).href);
   if (S.view === "cloth") await ensureCloth();
