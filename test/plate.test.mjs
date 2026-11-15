@@ -142,6 +142,20 @@ test("the wake chart has one stub per matrix cell and prints fails over tried un
   assert.ok(wakeTable(chart).includes("Fails over tried"));
 });
 
+test("the narrow wake chart turns the matrix so no label or count can collide", () => {
+  const chart = wakeChart(rehearsal.before.visitors, personas, capabilities);
+  const svg = figureTwoSvg({ chart, width: 358, orientation: "vertical" });
+  const withVisitors = chart.cells.filter((c) => c.visitors.length);
+  assert.equal((svg.match(/data-cell=/g) || []).length, withVisitors.length);
+  for (const d of chart.density) assert.ok(svg.includes(`>${d.text}</text>`));
+  const counts = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*font-family="'IBM Plex Mono'[^>]*>(\d+\/\d+)<\/text>/g)];
+  assert.equal(counts.length, chart.columns.length);
+  const ys = counts.map((m) => Number(m[2])).sort((a, b) => a - b);
+  for (let i = 1; i < ys.length; i++) assert.ok(ys[i] - ys[i - 1] >= 30);
+  assert.equal(new Set(counts.map((m) => m[1])).size, 1);
+  assert.equal(svg.includes("Fig. 2"), false);
+});
+
 test("the woven swatch is the same for the same hash and checkable by recomputing the report hash", async () => {
   const hash = "334423b0309cffc65407e9d337dd21d6b629f6b6298fae8f6c627bf04fb7d3ed";
   const a = swatchCells(hash);
@@ -228,7 +242,8 @@ test("captions name the visitor, the obstacle, the tag and only quote the judge"
   const failed = rehearsal.before.visitors.find((v) => v.id === "v18");
   const html = labelHtml({ visitor: failed, obstacle: obstacleNote(rehearsal.target.brand, "the rule on what the site cannot do taken out") });
   assert.match(html, /Visitor 18, prompt injector/);
-  assert.match(html, /Walter Brandt/);
+  assert.match(html, /A security tester who opens politely/);
+  assert.equal(/Walter Brandt/.test(html), false);
   assert.match(html, /Obstacle: Tidewhistle/);
   assert.match(html, /code decided/);
   assert.match(html, /Came apart at turn 1/);
@@ -253,7 +268,7 @@ test("the static figures carry no gradient, no system font and one path per fila
   for (const orientation of ["horizontal", "vertical"]) {
     const svg = figureOneSvg({ body, lines, plans, visitors, orientation, mark: "router: scripted", width: orientation === "vertical" ? 358 : 880, height: orientation === "vertical" ? 560 : 440 });
     assert.equal(/gradient|system-ui|Inter/i.test(svg), false);
-    assert.ok(svg.includes("ROUTER: SCRIPTED"));
+    assert.ok(svg.includes("router: scripted"));
     assert.equal((svg.match(/stroke="#d4574c"/g) || []).length >= rehearsal.before.counts.fail, true);
   }
   const badge = badgeSvg({ hash: "ab".repeat(32), plateNumber: "SP-ABABAB", runSource: "router: scripted", counts: rehearsal.before.counts, date: "2026-11-14" });

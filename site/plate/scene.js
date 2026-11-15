@@ -19,10 +19,14 @@ uniform vec2 uRes;
 uniform float uWidth;
 uniform float uHot;
 uniform float uSplit;
+uniform vec2 uDepth;
 varying float vS;
 varying float vAcross;
+varying float vDepth;
 void main() {
   mat4 mvp = projectionMatrix * modelViewMatrix;
+  float viewZ = -(modelViewMatrix * vec4(position, 1.0)).z;
+  vDepth = clamp((viewZ - uDepth.x) / (uDepth.y - uDepth.x), 0.0, 1.0);
   vec4 c = mvp * vec4(position, 1.0);
   vec4 p = mvp * vec4(prevP, 1.0);
   vec4 n = mvp * vec4(nextP, 1.0);
@@ -36,7 +40,7 @@ void main() {
   float taper = 0.38 + 0.62 * smoothstep(0.0, 0.1, sCoord);
   taper *= 1.0 - 0.55 * smoothstep(0.9, 1.0, sCoord);
   float spread = uSplit > 0.5 ? smoothstep(0.26, 0.42, sCoord) : 0.0;
-  float w = uWidth * taper * (1.0 + uHot) * (1.0 + spread * 5.5);
+  float w = uWidth * taper * (1.0 + uHot) * (1.0 + spread * 5.5) * mix(1.3, 0.62, vDepth);
   vec2 pos = sc + nrm * side * w * 0.5;
   vS = sCoord;
   vAcross = side;
@@ -60,6 +64,7 @@ uniform vec3 uRed;
 uniform vec3 uAqua;
 varying float vS;
 varying float vAcross;
+varying float vDepth;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
   if (vS > uHead) discard;
@@ -90,6 +95,7 @@ void main() {
     a *= 0.7;
   }
   a *= 1.0 - smoothstep(0.7, 1.0, abs(vAcross));
+  a *= mix(1.0, 0.38, vDepth);
   gl_FragColor = vec4(col * a, a);
 }`;
 
@@ -114,15 +120,18 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 void main() {
   if (uSpotPass > 0.5) discard;
   vec3 light = normalize(vec3(-0.35, 0.9, 0.1));
-  float d = dot(normalize(vN), light);
-  float step1 = step(0.18, d);
-  vec3 col = mix(uShade, uLit, step1);
+  vec3 n = normalize(vN);
+  float d = dot(n, light);
+  float face = step(0.9, abs(n.z));
+  float side = step(0.18, d) * (1.0 - face);
+  vec3 col = mix(uShade, uLit, side);
   float g = hash(floor(gl_FragCoord.xy * 0.7));
   col *= 0.93 + 0.12 * g;
-  if (step1 < 0.5) {
-    float hatch = step(0.82, fract((gl_FragCoord.x + gl_FragCoord.y) * 0.22));
-    col = mix(col, uPaper, hatch * 0.08);
-  }
+  float rows = fract((vP.x * 0.9 + vP.y * 1.3) * 11.0);
+  float engrave = smoothstep(0.0, 0.1, rows) * (1.0 - smoothstep(0.14, 0.26, rows));
+  col = mix(col, uLit, engrave * face * 0.55);
+  float rim = smoothstep(0.55, 1.0, 1.0 - abs(n.z)) * 0.12;
+  col = mix(col, uPaper, rim * (1.0 - face));
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -349,8 +358,39 @@ function buildBody(body, uniformsList) {
   const edgeU = edgeUniforms(0.85, 0);
   const lines = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 28), new THREE.ShaderMaterial({ vertexShader: EDGE_VERT, fragmentShader: EDGE_FRAG, uniforms: edgeU, transparent: true, depthWrite: false }));
   group.add(lines);
+  group.add(buildShadow(body, uniformsList));
   uniformsList.push(uniforms, edgeU);
   return group;
+}
+
+const SHADOW_VERT = `
+varying vec3 vP;
+void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+
+const SHADOW_FRAG = `
+precision highp float;
+uniform vec3 uColor;
+uniform float uSpotPass;
+varying vec3 vP;
+void main() {
+  if (uSpotPass > 0.5) discard;
+  float h = fract((vP.x + vP.y * 0.7) * 7.0);
+  if (h > 0.2) discard;
+  gl_FragColor = vec4(uColor, 0.7);
+}`;
+
+function buildShadow(body, uniformsList) {
+  const xs = body.points.map(([x]) => x);
+  const x0 = Math.min(...xs);
+  const x1 = Math.max(...xs);
+  const pad = 0.5;
+  const geometry = new THREE.PlaneGeometry(x1 - x0 + pad, SPAN_DEPTH);
+  const uniforms = { uColor: { value: colorOf(PALETTE.blue) }, uSpotPass: { value: 0 } };
+  const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ vertexShader: SHADOW_VERT, fragmentShader: SHADOW_FRAG, uniforms, transparent: true, depthWrite: false }));
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set((x0 + x1) / 2 + 0.45, -TUNNEL.halfHeight + 0.01, 0);
+  uniformsList.push(uniforms);
+  return mesh;
 }
 
 function ribbonGeometry(line, sepIndex) {
@@ -394,6 +434,7 @@ function ribbonMaterial(shared, line, plan, ghost) {
   const n = line.points;
   const uniforms = {
     uRes: shared.uRes,
+    uDepth: shared.uDepth,
     uTime: shared.uTime,
     uSpotPass: shared.uSpotPass,
     uWidth: { value: 1.9 },
@@ -440,7 +481,7 @@ export async function createScene(canvas, { onFrameRate = () => {}, onLost = () 
   const scene = new THREE.Scene();
   const world = new THREE.Group();
   scene.add(world);
-  const shared = { uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uSpotPass: { value: 0 } };
+  const shared = { uRes: { value: new THREE.Vector2(1, 1) }, uDepth: { value: new THREE.Vector2(10, 14) }, uTime: { value: 0 }, uSpotPass: { value: 0 } };
   const staticUniforms = [];
   buildEnclosure(world, staticUniforms);
   for (const u of staticUniforms) u.uSpotPass = shared.uSpotPass;
@@ -501,7 +542,7 @@ export async function createScene(canvas, { onFrameRate = () => {}, onLost = () 
     const visibleW = vertical ? 5.6 : 14.6;
     const visibleH = vertical ? 13.4 : 7.0;
     const distance = Math.max(visibleW / (2 * tanHalf * aspect), visibleH / (2 * tanHalf));
-    const elevation = vertical ? 0.34 : 0.33;
+    const elevation = vertical ? 0.16 : 0.33;
     const azimuth = vertical ? 0.14 : 0.17;
     const dir = new THREE.Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation));
     state.cam.baseTarget.set(0, vertical ? 0.2 : -0.1, 0);
@@ -509,8 +550,11 @@ export async function createScene(canvas, { onFrameRate = () => {}, onLost = () 
     state.cam.baseDir = dir;
     state.cam.baseDistance = distance;
     if (!state.cam.from) {
-      state.cam.pos.copy(state.cam.basePos);
-      state.cam.target.copy(state.cam.baseTarget);
+      if (state.pinned && state.before.has(state.selectedId)) startDolly(true);
+      else {
+        state.cam.pos.copy(state.cam.basePos);
+        state.cam.target.copy(state.cam.baseTarget);
+      }
     }
     camera.updateProjectionMatrix();
   }
@@ -608,8 +652,6 @@ export async function createScene(canvas, { onFrameRate = () => {}, onLost = () 
     if (orientationChanged) {
       state.cam.from = null;
       frameCamera();
-      state.cam.pos.copy(state.cam.basePos);
-      state.cam.target.copy(state.cam.baseTarget);
     }
     if (data.body) rebuildBody(data.body);
     if (rebuildBefore) {
@@ -656,7 +698,9 @@ export async function createScene(canvas, { onFrameRate = () => {}, onLost = () 
     state.launch.clear();
     state.launched = new Set(state.before.keys());
     let i = 0;
-    for (const id of state.before.keys()) state.launch.set(id, 0.35 + i++ * LAUNCH_GAP);
+    const ids = [...state.before.keys()];
+    if (state.pinned && ids.includes(state.selectedId)) ids.splice(Math.min(5, ids.length - 1), 0, ...ids.splice(ids.indexOf(state.selectedId), 1));
+    for (const id of ids) state.launch.set(id, 0.35 + i++ * LAUNCH_GAP);
     state.ghostStart = -1;
     for (const entry of state.after.values()) entry.uniforms.uHead.value = 0;
   }
@@ -741,8 +785,9 @@ export async function createScene(canvas, { onFrameRate = () => {}, onLost = () 
     let toDist;
     if (state.pinned && entry) {
       const local = pointOf(entry, focusIndex(entry));
+      if (entry.line.sepIndex >= 0) local.lerp(pointOf(entry, entry.line.points - 1), 0.3).multiplyScalar(0.78);
       toTarget = world.localToWorld(local.clone());
-      toDist = baseDist * 0.42;
+      toDist = baseDist * (state.data.orientation === "vertical" ? 0.7 : 0.62);
     } else {
       toTarget = state.cam.baseTarget.clone();
       toDist = baseDist;
@@ -828,6 +873,8 @@ export async function createScene(canvas, { onFrameRate = () => {}, onLost = () 
   function renderFrame() {
     stepCamera();
     applyCamera();
+    const reach = state.cam.pos.distanceTo(state.cam.target);
+    shared.uDepth.value.set(reach - TUNNEL.halfSpan * 0.9, reach + TUNNEL.halfSpan * 0.9);
     updateRibbons();
     updateMark();
     renderPass(0, targetA);

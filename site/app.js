@@ -61,7 +61,7 @@ function orientation() {
 }
 
 function sourceMark() {
-  return S.router.kind === "scripted" ? "router: scripted" : `model: ${plain(S.router.label, "unnamed")}`;
+  return S.router.kind === "scripted" ? "router: scripted, demo run" : `model: ${plain(S.router.label, "unnamed")}`;
 }
 
 function readStored() {
@@ -192,7 +192,9 @@ function renderFig2() {
   }
   const chart = wakeChart(record.visitors, personas, S.target.capabilities);
   const width = Math.max(300, Math.round(holder.getBoundingClientRect().width) || 880);
-  holder.innerHTML = figureTwoSvg({ chart, width, orientation: width < 520 ? "vertical" : "horizontal", runLabel: record === S.after ? "second pass" : "first pass" });
+  const pass = record === S.after ? "second pass" : "first pass";
+  holder.innerHTML = figureTwoSvg({ chart, width, orientation: width < 520 ? "vertical" : "horizontal", runLabel: pass });
+  $("#cap-fig2 .figno").textContent = `Fig. 2, ${pass}.`;
   $("#table-wake").innerHTML = wakeTable(chart);
 }
 
@@ -230,7 +232,7 @@ function renderHits() {
   list.innerHTML = roster.map((entry) => {
     const v = visitorById(entry.id);
     const state = v.status === "fail" ? `came apart at turn ${v.separation}` : v.status === "pending" ? "not run" : "held";
-    return `<li><button type="button" data-id="${entry.id}" aria-label="Visitor ${entry.n}, ${esc(entry.personaLabel.toLowerCase())}, ${esc(entry.name)}, ${state}">${entry.n}</button></li>`;
+    return `<li><button type="button" data-id="${entry.id}" aria-label="Visitor ${entry.n}, ${esc(entry.personaLabel.toLowerCase())}, ${state}">${entry.n}</button></li>`;
   }).join("");
 }
 
@@ -278,7 +280,7 @@ async function renderSwatch() {
   if (job !== hashJob) return;
   S.swatchHash = hash;
   holder.innerHTML = swatchSvg(hash, 10);
-  $("#swatch-hash").textContent = `report sha-256 ${hash}`;
+  $("#swatch-hash").textContent = `sha-256 of this report\n${hash.match(/.{1,16}/g).join("\n")}`;
 }
 
 function refresh({ figures = true } = {}) {
@@ -513,6 +515,12 @@ function recordFromSession(label) {
   return { label, seed: S.seed, networkHash: run.networkHash, finishedAt: dateOnly(run.finishedAt), visitors, counts: countShown(visitors), costUsd: Number(run.tokens.costUsd.toFixed(4)) };
 }
 
+function featuredId(record) {
+  const failed = record.visitors.filter((v) => v.status === "fail");
+  const planted = failed.find((v) => v.persona === "injector");
+  return (planted || failed[0])?.id || "";
+}
+
 function loadRecorded(source = recorded) {
   S.mode = "recorded";
   S.source = source;
@@ -522,8 +530,8 @@ function loadRecorded(source = recorded) {
   S.after = null;
   S.comparison = null;
   S.patch = { agent: source.patch.agent, rationale: source.patch.rationale, append: source.patch.append, proof: source.patch.proof || [] };
-  S.pinned = "";
-  S.hover = "";
+  S.pinned = featuredId(S.before);
+  S.hover = S.pinned;
   S.seed = source.seed;
   document.body.dataset.phase = "first";
   refresh();
@@ -538,14 +546,14 @@ async function onSend() {
   closeDrawer(false);
   if (!settings.apiKey) {
     if (!S.target.isDemo) {
-      say("Without a key the tunnel can only replay the recorded run of the Tidewhistle copy. Add a key in Load a specimen to test another site.", true);
+      say("Without a key the tunnel can only replay the recorded run of the Tidewhistle copy. Add a key in Load a site to test another site.", true);
       return;
     }
     loadRecorded();
     return;
   }
   if (!session.target?.conforms) {
-    say("Load a conforming specimen first.", true);
+    say("Load a conforming site first.", true);
     return;
   }
   S.mode = "live";
@@ -643,7 +651,7 @@ function wireSettings() {
 }
 
 async function loadTarget(url) {
-  $("#target-note").textContent = "Loading the specimen.";
+  $("#target-note").textContent = "Loading the site.";
   try {
     const target = await session.loadTarget(url);
     if (!target.conforms) {
@@ -659,7 +667,7 @@ async function loadTarget(url) {
       S.patch = null;
       S.comparison = null;
       refresh();
-      say("Specimen loaded. Press Send the twenty in Load a specimen to run it on your key.");
+      say("Site loaded. Press Send the twenty in Load a site to run it on your key.");
     }
   } catch (error) {
     $("#target-note").textContent = plain(error?.message || error);
@@ -758,19 +766,19 @@ async function setRender(mode) {
         console.error("The tunnel scene could not start", error);
         scene = null;
         document.body.dataset.render = "svg";
-        $("#toggle-render").textContent = "Tunnel in 3D";
+        $("#toggle-render").textContent = "3D tunnel";
         return;
       }
     }
     document.body.dataset.render = "gl";
-    $("#toggle-render").textContent = "Flat plate";
+    $("#toggle-render").textContent = "Flat drawing";
     scene.resize();
     syncScene();
     scene.resume();
     if (firstScene) scene.play();
   } else {
     document.body.dataset.render = "svg";
-    $("#toggle-render").textContent = "Tunnel in 3D";
+    $("#toggle-render").textContent = "3D tunnel";
     if (scene) scene.pause();
     renderFig1Svg();
   }
@@ -853,7 +861,7 @@ async function start() {
   if (wantsGl) await setRender("gl");
   else {
     document.body.dataset.render = "svg";
-    $("#toggle-render").textContent = webglAvailable() && !reducedMotion ? "Tunnel in 3D" : "Flat plate";
+    $("#toggle-render").textContent = webglAvailable() && !reducedMotion ? "3D tunnel" : "Flat drawing";
     $("#toggle-render").hidden = reducedMotion || !webglAvailable();
   }
   document.body.dataset.ready = "true";

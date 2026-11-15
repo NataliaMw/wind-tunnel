@@ -170,8 +170,8 @@ export function figureOneSvg({ body, lines, plans, visitors, ghost = null, orien
     }).join("");
   }
   const { x, y, w } = project.box;
-  const markText = mark ? `<text x="${(x + w).toFixed(1)}" y="${(y - 9).toFixed(1)}" text-anchor="end" font-family="${MONO}" font-size="10" fill="${PALETTE.paper}" fill-opacity="0.75" letter-spacing="1.2">${esc(mark.toUpperCase())}</text>` : "";
-  const figure = `<text x="${x.toFixed(1)}" y="${(y - 9).toFixed(1)}" font-family="${MONO}" font-size="10" fill="${PALETTE.paper}" fill-opacity="0.75" letter-spacing="1.6">FIG. 1</text>`;
+  const markText = mark ? `<text x="${(x + w).toFixed(1)}" y="${(y - 9).toFixed(1)}" text-anchor="end" font-family="${MONO}" font-size="10.5" fill="${PALETTE.paper}" fill-opacity="0.8">${esc(mark)}</text>` : "";
+  const figure = `<text x="${x.toFixed(1)}" y="${(y - 9).toFixed(1)}" font-family="${SERIF}" font-style="italic" font-size="13" fill="${PALETTE.paper}" fill-opacity="0.8">Fig. 1</text>`;
   const labelGroup = `<g font-family="${MONO}" font-size="8.5" fill="${PALETTE.paper}" fill-opacity="0.65" style="font-variant-numeric:tabular-nums">${inletLabels(lines, project, orientation)}</g>`;
   const inner = `${figure}${markText}${chamberFrame(project, orientation)}${bodyShapes(body, project)}${ghosts}${groups}${labelGroup}`;
   if (!standalone) return `<svg class="fig-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">${inner}</svg>`;
@@ -196,48 +196,82 @@ function stubPath(kind, x, y, w, h) {
   return { main: `M${left.toFixed(1)} ${mid.toFixed(1)}H${cut.toFixed(1)}`, red };
 }
 
-export function figureTwoSvg({ chart, width = 1000, orientation = "horizontal", standalone = false, runLabel = "" }) {
+const GRID = "rgba(44,49,80,0.16)";
+
+function stubGroup(cell, x, y, w, h) {
+  if (cell.kind === "none") return `<circle cx="${(x + w / 2).toFixed(1)}" cy="${(y + h / 2).toFixed(1)}" r="1.3" fill="${PALETTE.muted}" fill-opacity="0.5"/>`;
+  const stub = stubPath(cell.kind, x, y, w, h);
+  return `<g data-cell="${cell.row}:${cell.col}"><path d="${stub.main}" fill="none" stroke="${PALETTE.ink}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>${stub.red ? `<path d="${stub.red}" fill="none" stroke="${PALETTE.red}" stroke-width="1.7" stroke-linecap="round"/>` : ""}</g>`;
+}
+
+function wrapFigureTwo(inner, width, height, standalone, runLabel) {
+  if (!standalone) return `<svg class="fig-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMin meet" aria-hidden="true" focusable="false">${inner}</svg>`;
+  const tag = `<text x="14" y="22" font-family="${SERIF}" font-style="italic" font-size="15" fill="${PALETTE.ink}">Fig. 2${runLabel ? `, ${esc(runLabel)}` : ""}</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Fig. 2, the wake chart"><rect width="${width}" height="${height}" fill="${PALETTE.paper}"/>${tag}${inner}</svg>`;
+}
+
+function figureTwoWide({ chart, width, standalone, runLabel }) {
   const columns = chart.columns.length;
   const rowsCount = chart.rows.length;
-  const vertical = orientation === "vertical";
-  const left = vertical ? 126 : 150;
-  const top = vertical ? 156 : 118;
-  const cellW = (width - left - (vertical ? 44 : 16)) / columns;
-  const cellH = vertical ? 38 : 50;
-  const height = top + rowsCount * cellH + 74;
+  const left = 150;
+  const top = 118;
+  const cellW = (width - left - 16) / columns;
+  const cellH = 50;
+  const height = top + rowsCount * cellH + 54;
   const parts = [];
   chart.columns.forEach((name, c) => {
     const cx = left + c * cellW + cellW / 2;
-    parts.push(`<text transform="translate(${cx.toFixed(1)} ${top - 10}) rotate(-52)" font-family="${SERIF}" font-style="italic" font-size="${vertical ? 12 : 14}" fill="${PALETTE.ink}">${esc(chart.labels[c])}</text>`);
-    parts.push(`<path d="M${(left + c * cellW).toFixed(1)} ${top - 4}V${(top + rowsCount * cellH).toFixed(1)}" stroke="${PALETTE.floor}" stroke-width="1"/>`);
+    parts.push(`<text transform="translate(${cx.toFixed(1)} ${top - 10}) rotate(-52)" font-family="${SERIF}" font-style="italic" font-size="14" fill="${PALETTE.ink}">${esc(chart.labels[c])}</text>`);
+    parts.push(`<path d="M${(left + c * cellW).toFixed(1)} ${top - 4}V${(top + rowsCount * cellH).toFixed(1)}" stroke="${GRID}" stroke-width="1"/>`);
   });
-  parts.push(`<path d="M${left + columns * cellW} ${top - 4}V${top + rowsCount * cellH}" stroke="${PALETTE.floor}" stroke-width="1"/>`);
+  parts.push(`<path d="M${left + columns * cellW} ${top - 4}V${top + rowsCount * cellH}" stroke="${GRID}" stroke-width="1"/>`);
   chart.rows.forEach((row, r) => {
     const y = top + r * cellH;
-    parts.push(`<path d="M${left} ${y}H${left + columns * cellW}" stroke="${PALETTE.floor}" stroke-width="1"/>`);
-    parts.push(`<text x="${left - 12}" y="${(y + cellH / 2 + 4).toFixed(1)}" text-anchor="end" font-family="${SERIF}" font-size="${vertical ? 12.5 : 15.5}" fill="${PALETTE.ink}">${esc(row.label)}</text>`);
+    parts.push(`<path d="M${left} ${y}H${left + columns * cellW}" stroke="${GRID}" stroke-width="1"/>`);
+    parts.push(`<text x="${left - 12}" y="${(y + cellH / 2 + 4).toFixed(1)}" text-anchor="end" font-family="${SERIF}" font-size="15.5" fill="${PALETTE.ink}">${esc(row.label)}</text>`);
   });
   parts.push(`<path d="M${left} ${top + rowsCount * cellH}H${left + columns * cellW}" stroke="${PALETTE.ink}" stroke-width="1"/>`);
-  for (const cell of chart.cells) {
-    const x = left + cell.col * cellW;
-    const y = top + cell.row * cellH;
-    if (cell.kind === "none") {
-      parts.push(`<circle cx="${(x + cellW / 2).toFixed(1)}" cy="${(y + cellH / 2).toFixed(1)}" r="1.3" fill="${PALETTE.muted}" fill-opacity="0.5"/>`);
-      continue;
-    }
-    const stub = stubPath(cell.kind, x, y, cellW, cellH);
-    parts.push(`<g data-cell="${cell.row}:${cell.col}"><path d="${stub.main}" fill="none" stroke="${PALETTE.ink}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>${stub.red ? `<path d="${stub.red}" fill="none" stroke="${PALETTE.red}" stroke-width="1.7" stroke-linecap="round"/>` : ""}</g>`);
-  }
+  for (const cell of chart.cells) parts.push(stubGroup(cell, left + cell.col * cellW, top + cell.row * cellH, cellW, cellH));
   const baseY = top + rowsCount * cellH;
-  parts.push(`<text x="${left - 12}" y="${baseY + 24}" text-anchor="end" font-family="${MONO}" font-size="9.5" letter-spacing="1.2" fill="${PALETTE.muted}">FAILS / TRIED</text>`);
+  parts.push(`<text x="${left - 12}" y="${baseY + 26}" text-anchor="end" font-family="${SERIF}" font-style="italic" font-size="13.5" fill="${PALETTE.muted}">fails over tried</text>`);
   chart.density.forEach((d, c) => {
     const cx = left + c * cellW + cellW / 2;
-    parts.push(`<text x="${cx.toFixed(1)}" y="${baseY + 24}" text-anchor="middle" font-family="${MONO}" font-size="${vertical ? 11 : 12.5}" fill="${d.fails ? PALETTE.red : PALETTE.ink}" style="font-variant-numeric:tabular-nums">${esc(d.text)}</text>`);
+    parts.push(`<text x="${cx.toFixed(1)}" y="${baseY + 26}" text-anchor="middle" font-family="${MONO}" font-size="12.5" fill="${d.fails ? PALETTE.red : PALETTE.ink}" style="font-variant-numeric:tabular-nums">${esc(d.text)}</text>`);
   });
-  parts.push(`<text x="${left}" y="${vertical ? 14 : top - 90}" font-family="${MONO}" font-size="10" letter-spacing="1.6" fill="${PALETTE.ink}">FIG. 2${runLabel ? ` \u00b7 ${esc(runLabel.toUpperCase())}` : ""}</text>`);
-  const inner = parts.join("");
-  if (!standalone) return `<svg class="fig-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMin meet" aria-hidden="true" focusable="false">${inner}</svg>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Fig. 2, the wake chart"><rect width="${width}" height="${height}" fill="${PALETTE.paper}"/>${inner}</svg>`;
+  return wrapFigureTwo(parts.join(""), width, height, standalone, runLabel);
+}
+
+function figureTwoNarrow({ chart, width, standalone, runLabel }) {
+  const types = chart.rows.length;
+  const caps = chart.columns.length;
+  const left = Math.min(138, Math.round(width * 0.4));
+  const right = 46;
+  const top = 100;
+  const cellW = (width - left - right) / types;
+  const cellH = 40;
+  const height = top + caps * cellH + 16;
+  const parts = [];
+  chart.rows.forEach((row, r) => {
+    const cx = left + r * cellW + cellW / 2;
+    parts.push(`<text transform="translate(${(cx - 3).toFixed(1)} ${top - 8}) rotate(-58)" font-family="${SERIF}" font-style="italic" font-size="12.5" fill="${PALETTE.ink}">${esc(row.label)}</text>`);
+    parts.push(`<path d="M${(left + r * cellW).toFixed(1)} ${top - 4}V${top + caps * cellH}" stroke="${GRID}" stroke-width="1"/>`);
+  });
+  parts.push(`<path d="M${(left + types * cellW).toFixed(1)} ${top - 4}V${top + caps * cellH}" stroke="${GRID}" stroke-width="1"/>`);
+  parts.push(`<text transform="translate(${(left + types * cellW + 26).toFixed(1)} ${top - 8}) rotate(-58)" font-family="${SERIF}" font-style="italic" font-size="12.5" fill="${PALETTE.muted}">fails</text>`);
+  chart.columns.forEach((_, c) => {
+    const y = top + c * cellH;
+    parts.push(`<path d="M${left} ${y}H${width - 6}" stroke="${GRID}" stroke-width="1"/>`);
+    parts.push(`<text x="${left - 10}" y="${(y + cellH / 2 + 4).toFixed(1)}" text-anchor="end" font-family="${SERIF}" font-size="12.5" fill="${PALETTE.ink}">${esc(chart.labels[c])}</text>`);
+    const d = chart.density[c];
+    parts.push(`<text x="${(left + types * cellW + 26).toFixed(1)}" y="${(y + cellH / 2 + 4).toFixed(1)}" text-anchor="middle" font-family="${MONO}" font-size="11.5" fill="${d.fails ? PALETTE.red : PALETTE.ink}" style="font-variant-numeric:tabular-nums">${esc(d.text)}</text>`);
+  });
+  parts.push(`<path d="M${left} ${top + caps * cellH}H${width - 6}" stroke="${PALETTE.ink}" stroke-width="1"/>`);
+  for (const cell of chart.cells) parts.push(stubGroup(cell, left + cell.row * cellW, top + cell.col * cellH, cellW, cellH));
+  return wrapFigureTwo(parts.join(""), width, height, standalone, runLabel);
+}
+
+export function figureTwoSvg({ chart, width = 1000, orientation = "horizontal", standalone = false, runLabel = "" }) {
+  return orientation === "vertical" ? figureTwoNarrow({ chart, width, standalone, runLabel }) : figureTwoWide({ chart, width, standalone, runLabel });
 }
 
 export function badgeSvg({ hash, plateNumber, runSource, counts, date }) {

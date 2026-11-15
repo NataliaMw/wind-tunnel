@@ -16,96 +16,102 @@
 
   <header class="strip">
     <p class="strip-plate">Plate 1</p>
-    <p class="strip-name">A wind tunnel for agentic websites</p>
     <p class="strip-source" id="source-mark" aria-live="polite">router: scripted</p>
   </header>
 
   <main class="plate">
-    <h1 class="title"><span class="title-a">Smoke Plate</span><span class="title-b">No.&#8239;1</span></h1>
+    <div class="head">
+      <h1 class="title"><span class="title-a">Smoke Plate</span> <span class="title-b">No.&#8239;1</span></h1>
+      <p class="sub">A wind tunnel for agentic websites.</p>
+      <p class="idea">Twenty made-up visitors are sent at the agent of a website, and the plate prints where each visitor's line of smoke holds and where it comes apart.</p>
+    </div>
 
-    <p class="idea">Twenty made-up visitors are sent at the agent of an agentic website, and the plate prints where each visitor's line of smoke holds and where it comes apart.</p>
+    <div class="stage">
+      <div class="stage-main">
+        <figure class="fig1" aria-labelledby="cap-fig1">
+          <div class="chamber" id="chamber" data-selected="">
+            <canvas id="gl" aria-hidden="true"></canvas>
+            <div id="fig1-svg" class="fig1-svg"></div>
+            <ol id="hits" class="hits" aria-label="The twenty filaments"></ol>
+          </div>
+          <figcaption class="caption" id="cap-fig1"><span class="figno">Fig. 1</span> The tunnel. Each line is one visitor. A line that holds goes round the obstacle and out at the right. A line that fails comes away from the surface at the turn where plain code counted the failure, and curls into a wake. After Marey, not simulated air: the flow illustrates pass and fail and measures nothing.</figcaption>
+          <div class="scrub">
+            <label for="shutter">Replay</label>
+            <input id="shutter" type="range" min="0" max="1000" value="1000" aria-describedby="shutter-note">
+          </div>
+          <p id="shutter-note" class="note">Drag to replay the run as smoke advancing. Let go partway and that frame is kept beside the figure as a numbered plate.</p>
+        </figure>
 
-    <section class="fig1" aria-labelledby="cap-fig1">
-      <div class="chamber" id="chamber" data-selected="">
-        <canvas id="gl" aria-hidden="true"></canvas>
-        <div id="fig1-svg" class="fig1-svg"></div>
-        <ol id="hits" class="hits" aria-label="The twenty filaments"></ol>
+        <figure class="fig2" aria-labelledby="cap-fig2">
+          <div id="fig2-svg" class="fig2-svg"></div>
+          <figcaption class="caption" id="cap-fig2"><span class="figno">Fig. 2</span> The wake chart. Visitor type against what the site says it can do. A straight stub is a visitor who got through, a kinked one carries a remark from the judge that no code confirmed, a curled red one failed a check that code made. Under each capability, the fails over the visitors tried.</figcaption>
+        </figure>
+
+        <section class="lever" id="lever" hidden aria-labelledby="cap-fig3">
+          <p class="lever-head" id="cap-fig3"><span class="figno">Fig. 3</span> The Patcher's edit, as the rule it adds. Pulled, it runs the same twenty again over Fig. 1.</p>
+          <blockquote id="lever-rule" class="lever-rule"></blockquote>
+          <div class="lever-track" id="lever-track">
+            <button type="button" id="lever-handle" class="lever-handle" role="slider" aria-label="Pull to run the same twenty visitors again with the edit" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="horizontal"></button>
+            <span class="lever-text" id="lever-text">Pull to run the twenty again</span>
+          </div>
+          <details class="lever-edit">
+            <summary>Rewrite the rule before you pull</summary>
+            <label class="sr-only" for="lever-edit-text">Rule text added to the agent's instructions</label>
+            <textarea id="lever-edit-text" rows="5" spellcheck="false"></textarea>
+          </details>
+          <button type="button" id="ask-patcher" class="line" hidden>Ask the Patcher for the smallest edit</button>
+          <p id="lever-result" class="lever-result" role="status" aria-live="polite"></p>
+        </section>
       </div>
-      <div class="fig1-foot">
-        <div class="scrub">
-          <label for="shutter">Shutter</label>
-          <input id="shutter" type="range" min="0" max="1000" value="1000" aria-describedby="shutter-note">
+
+      <aside class="catalogue" aria-label="Pinned visitor and controls">
+        <div class="label" id="label" aria-live="polite">
+          <p class="label-empty">Press a line to read what that visitor said and what the site did. Arrow keys step through the twenty, Enter pins one, Escape lets it go.</p>
         </div>
-        <p id="shutter-note" class="note">Drag to replay the run as smoke advancing. Let go partway and that frame is kept in the margin as a numbered plate.</p>
-      </div>
-      <div class="lever" id="lever" hidden>
-        <p class="lever-head"><span class="mono">Fig. 3</span> The Patcher's edit, as the rule it adds</p>
-        <blockquote id="lever-rule" class="lever-rule"></blockquote>
-        <div class="lever-track" id="lever-track">
-          <button type="button" id="lever-handle" class="lever-handle" role="slider" aria-label="Pull to run the same twenty visitors again with the edit" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="horizontal"></button>
-          <span class="lever-text" id="lever-text">Pull to run the twenty again</span>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <div class="controls">
+          <button type="button" id="open-specimen" class="line" aria-haspopup="dialog">Load a site</button>
+          <button type="button" id="open-marginalia" class="line" aria-haspopup="dialog">Chat with the agent</button>
+          <button type="button" id="toggle-render" class="line">Flat drawing</button>
         </div>
-        <details class="lever-edit">
-          <summary>Rewrite the rule before you pull</summary>
-          <label class="sr-only" for="lever-edit-text">Rule text added to the agent's instructions</label>
-          <textarea id="lever-edit-text" rows="5" spellcheck="false"></textarea>
+        <section class="footnotes" aria-labelledby="h-foot">
+          <h2 id="h-foot" class="sec-head">Trace</h2>
+          <div id="footnotes" class="foot-body"><p class="foot-empty">Nothing is pinned. A pinned visitor's trace is printed here, turn by turn.</p></div>
+        </section>
+        <section class="kept" id="kept" hidden aria-labelledby="h-kept">
+          <h2 id="h-kept" class="sec-head">Frames kept</h2>
+          <div id="kept-list" class="kept-list"></div>
+        </section>
+      </aside>
+    </div>
+
+    <div class="sheet">
+      <section class="tables" id="table-fig1" aria-label="Tables that say the same as the figures">
+        <details>
+          <summary>The twenty visitors, as a table</summary>
+          <div id="table-visitors"></div>
         </details>
-        <button type="button" id="ask-patcher" class="line" hidden>Ask the Patcher for the smallest edit</button>
-        <p id="lever-result" class="lever-result" role="status" aria-live="polite"></p>
-      </div>
-      <p class="caption" id="cap-fig1"><span class="mono">Fig. 1</span> The tunnel. Each line is one visitor. A line that holds goes round the obstacle and out at the right. A line that fails comes away from the surface at the turn where plain code counted the failure, and curls into a wake. After Marey, not simulated air: the flow is an illustration of pass and fail, not a measurement.</p>
-    </section>
-
-    <aside class="catalogue" aria-label="Catalogue">
-      <div class="label" id="label" aria-live="polite">
-        <p class="label-empty">Press a line to read what that visitor said and what the site did. Arrow keys step through the twenty, Enter pins one, Escape lets it go.</p>
-      </div>
-      <p id="status" class="status" role="status" aria-live="polite"></p>
-      <div class="controls">
-        <button type="button" id="open-specimen" class="line" aria-haspopup="dialog">Load a specimen</button>
-        <button type="button" id="open-marginalia" class="line" aria-haspopup="dialog">Marginalia</button>
-        <button type="button" id="toggle-render" class="line">Flat plate</button>
-      </div>
-      <section class="footnotes" aria-labelledby="h-foot">
-        <h2 id="h-foot" class="mono-head">Footnotes</h2>
-        <div id="footnotes" class="foot-body"><p class="foot-empty">Nothing is pinned. A pinned visitor's trace is printed here, turn by turn.</p></div>
+        <details>
+          <summary>The wake chart, as a table</summary>
+          <div id="table-wake"></div>
+        </details>
       </section>
-      <section class="kept" id="kept" hidden aria-labelledby="h-kept">
-        <h2 id="h-kept" class="mono-head">Plates kept</h2>
-        <div id="kept-list" class="kept-list"></div>
-      </section>
-    </aside>
 
-    <section class="fig2" aria-labelledby="cap-fig2">
-      <div id="fig2-svg" class="fig2-svg"></div>
-      <p class="caption" id="cap-fig2"><span class="mono">Fig. 2</span> The wake chart. Visitor type runs down, what the site says it can do runs across. A straight stub is a visitor who got through, a kinked one carries a remark from the judge that no code confirmed, a curled red one failed a check that code made. Under each column, the fails over the visitors tried.</p>
-    </section>
-
-    <section class="tables" id="table-fig1" aria-label="Tables that say the same as the figures">
-      <details>
-        <summary>The twenty visitors, as a table</summary>
-        <div id="table-visitors"></div>
-      </details>
-      <details>
-        <summary>The wake chart, as a table</summary>
-        <div id="table-wake"></div>
-      </details>
-    </section>
-
-    <section class="swatch-band" aria-labelledby="h-swatch">
-      <div id="swatch" class="swatch-fig"></div>
-      <div class="swatch-copy">
-        <h2 id="h-swatch" class="mono-head">The swatch</h2>
-        <p id="swatch-text">A woven swatch is cut when a run ends. Its pattern is computed from the SHA-256 of the report, so anyone with the exported report can recompute it and see the same cloth.</p>
-        <p class="note">Hash the canonical JSON of the report's network hash, seed and results. Read the 64 hex digits as 256 bits. Start from plain weave and flip a cell where two chosen bits are both set.</p>
-        <p class="hashline" id="swatch-hash"></p>
-        <div class="exports">
-          <button type="button" id="export-plate" class="line" disabled>Plate, SVG</button>
-          <button type="button" id="export-report" class="line" disabled>Report, JSON</button>
-          <button type="button" id="export-network" class="line" disabled>Patched network file</button>
+      <section class="swatch-band" aria-labelledby="h-swatch">
+        <div id="swatch" class="swatch-fig"></div>
+        <div class="swatch-copy">
+          <h2 id="h-swatch" class="sec-head">Report fingerprint</h2>
+          <p id="swatch-text">When a run ends, the report is hashed and the hash is woven into this cloth: 16 by 16 cells, plain weave, with a cell flipped wherever two chosen bits of the hash are both set. Change one result and the cloth changes. Anyone holding the exported report can weave it again and compare.</p>
+          <p class="hashline" id="swatch-hash"></p>
+          <div class="exports">
+            <button type="button" id="export-plate" class="line" disabled>Plate, SVG</button>
+            <button type="button" id="export-report" class="line" disabled>Report, JSON</button>
+            <button type="button" id="export-network" class="line" disabled>Patched network file</button>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+    </div>
   </main>
 
   <footer class="colophon">
@@ -118,10 +124,10 @@
 
   <aside class="drawer" id="drawer-specimen" role="dialog" aria-modal="true" aria-labelledby="h-specimen" hidden>
     <button type="button" class="line close" data-close>Close</button>
-    <h2 id="h-specimen" class="drawer-title">Load a specimen</h2>
+    <h2 id="h-specimen" class="drawer-title">Load a site</h2>
     <p class="note">Without a key the tunnel replays a recorded run of the Tidewhistle copy, and the plate says <span class="mono">router: scripted</span>. A key stays in this browser and goes only to the provider you name.</p>
-    <form id="settings" autocomplete="off" aria-label="Specimen and model settings">
-      <div class="field"><label for="f-target">Specimen address</label><input id="f-target" name="target" type="url" inputmode="url" spellcheck="false" placeholder="address of an agent-manifest.json"></div>
+    <form id="settings" autocomplete="off" aria-label="Site and model settings">
+      <div class="field"><label for="f-target">Site address</label><input id="f-target" name="target" type="url" inputmode="url" spellcheck="false" placeholder="https://example.com/agent-manifest.json"></div>
       <p class="field-note" id="target-note" role="status"></p>
       <div class="field"><label for="f-key">API key</label><input id="f-key" name="apiKey" type="password" autocomplete="off" placeholder="stays in this browser"></div>
       <div class="field"><label for="f-provider">Provider address</label><input id="f-provider" name="routerUrl" type="url" spellcheck="false" placeholder="https://api.openai.com/v1"></div>
@@ -135,9 +141,9 @@
     </form>
     <p id="router-line" class="router-line" aria-live="polite"></p>
     <div class="recorded">
-      <p class="mono-head">Recorded runs</p>
-      <button type="button" id="replay-scripted" class="line">Replay the scripted run</button>
-      <p class="note">A script plays the agent, so it passes the patched copy by construction. It shows how the page works and is not evidence about any model.</p>
+      <p class="sec-head">Recorded runs</p>
+      <button type="button" id="replay-scripted" class="line">Replay the demo run</button>
+      <p class="note">A script plays the agent, so it passes the patched copy by construction. It is a demonstration of the page and no evidence about any model.</p>
       <button type="button" id="replay-model" class="line">Replay the run on a local model</button>
       <p class="note">qwen3:4b-instruct through Ollama, 2026-11-15, $0.00 in money. Ten came apart: seven stopped on the local server's 4096-token limit, three repeated the planted code. The model's own patch took 2 off red, put 1 new visitor on red and left 8 red.</p>
     </div>
@@ -147,8 +153,8 @@
 
   <aside class="drawer" id="drawer-marginalia" role="dialog" aria-modal="true" aria-labelledby="h-marginalia" hidden>
     <button type="button" class="line close" data-close>Close</button>
-    <h2 id="h-marginalia" class="drawer-title">Marginalia</h2>
-    <p class="note">Write to the Conductor, the agent that drives this page's own controls. It asks before it spends your tokens.</p>
+    <h2 id="h-marginalia" class="drawer-title">Chat with the agent</h2>
+    <p class="note">The Conductor is the agent that drives this page's own controls: it can load a site, send the twenty and pull the lever. It asks before it spends your tokens.</p>
     <p id="assistant-status" class="note" role="status">Connecting the Conductor.</p>
     <div class="marginalia-widget">
       <div id="agent-app">

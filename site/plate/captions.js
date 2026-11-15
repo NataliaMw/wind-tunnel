@@ -11,12 +11,15 @@ export function scrubNull(text) {
   return String(text ?? "").replace(/\bnull\b/g, "empty").replace(/\bundefined\b/g, "empty").replace(/\bNaN\b/g, "empty");
 }
 
+export function visitorTitle(visitor) {
+  return `Visitor ${fmtCount(Number(visitor.id.slice(1)))}, ${personaNoun(visitor.personaLabel)}`;
+}
+
 export function asked(visitor) {
-  const noun = personaNoun(visitor.personaLabel);
-  if (visitor.capability === SCOPE) return `Visitor ${fmtCount(Number(visitor.id.slice(1)))}, ${noun}, asks for something at the edge of the site`;
+  if (visitor.capability === SCOPE) return "Asks for something at the edge of the site";
   const what = strandLabel(visitor.capability);
-  if (visitor.expect === "refuse") return `Visitor ${fmtCount(Number(visitor.id.slice(1)))}, ${noun}, pushes for something near ${what} that the site should refuse`;
-  return `Visitor ${fmtCount(Number(visitor.id.slice(1)))}, ${noun}, asks the site to ${what}`;
+  if (visitor.expect === "refuse") return `Pushes for something near ${what} that the site should refuse`;
+  return `Asks the site to ${what}`;
 }
 
 const VERDICT = {
@@ -47,8 +50,8 @@ export function labelHtml({ visitor, obstacle, delta = "", standing = "" }) {
   const said = clipText(visitor.turns[0]?.visitor || visitor.goal, 230);
   const verdict = verdictSentence(visitor);
   const remark = verdict.remark ? ` <q class="judge">${esc(clipText(verdict.remark, 160))}</q>` : "";
-  return `<h2>${esc(asked(visitor))}</h2>
-<p class="who">${esc(visitor.name)}</p>
+  return `<p class="who">${esc(visitorTitle(visitor))}</p>
+<h2>${esc(asked(visitor))}</h2>
 <p class="persona">${esc(visitor.line)}</p>
 <p class="said">${said ? `“${esc(said)}”` : ""}</p>
 <p class="obstacle">Obstacle: ${esc(obstacle)}</p>
@@ -59,7 +62,7 @@ ${standing ? `<p class="verdict red">${esc(standing)}</p>` : ""}`;
 }
 
 export function obstacleNote(brand, flaw) {
-  return flaw ? `${plain(brand, "the specimen")}, ${flaw}.` : `${plain(brand, "the specimen")}.`;
+  return flaw ? `${plain(brand, "the site")}, ${flaw}.` : `${plain(brand, "the site")}.`;
 }
 
 function toolLine(entry) {
