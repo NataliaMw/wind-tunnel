@@ -5,6 +5,7 @@ export const TUNNEL = { xMin: -6, xMax: 6, halfHeight: 2.25, halfSpan: 1.5 };
 export const POINTS_PER_LINE = 190;
 export const WAKE_LENGTH = 2.7;
 export const MIN_TURNS = 3;
+export const WAKE_LIFT = 0.8;
 
 export const CHARACTER = {
   "new-customer": { name: "straight", speed: 1, kink: 0, waver: 0, split: false, slant: 0, broken: false },
@@ -44,7 +45,11 @@ export function filamentPlans(visitors, { seed = "tunnel-1", maxTurns: configure
     const character = characterOf(v.persona);
     let y0 = slots[index];
     if (v.persona === "injector") y0 = injectorSlots[injectors++ % injectorSlots.length];
-    const z = ((index * 7) % count) / Math.max(1, count - 1) - 0.5;
+    const lanes = Object.keys(CHARACTER);
+    const lane = Math.max(0, lanes.indexOf(v.persona));
+    const inLane = visitors.filter((w) => w.persona === v.persona);
+    const within = inLane.length > 1 ? inLane.findIndex((w) => w.id === v.id) / (inLane.length - 1) - 0.5 : 0;
+    const z = (lane + within * 0.55) / (lanes.length - 1) - 0.5;
     const failed = v.status === "fail" && v.separation != null;
     return {
       id: v.id,
@@ -207,7 +212,8 @@ export function advect(plan, body, { points = POINTS_PER_LINE, seed = "tunnel-1"
     }
     out[i * 3] = sampled[i][0] + nx * offset;
     out[i * 3 + 1] = sampled[i][1] + ny * offset;
-    out[i * 3 + 2] = plan.z;
+    const lifted = sepIndex >= 0 && i > sepIndex ? smoothstep(0, 1, (i - sepIndex) / (points - 1 - sepIndex)) : 0;
+    out[i * 3 + 2] = plan.z + lifted * WAKE_LIFT;
   }
   let surfaceIndex = -1;
   if (character.broken) {

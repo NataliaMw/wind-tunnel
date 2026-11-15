@@ -310,3 +310,28 @@ test("the cached recorded run is a fresh scripted run, so the page never shows s
   const fresh = await buildRehearsal();
   assert.deepEqual(fresh, rehearsal);
 });
+
+test("depth means something: one lane per kind of visitor, and a wake lifts out of its lane toward the viewer", () => {
+  const visitors = fullSet(rehearsal.before);
+  const body = silhouette(capabilities);
+  const plans = filamentPlans(visitors, { seed: rehearsal.seed });
+  const lines = advectAll(plans, body, { seed: rehearsal.seed });
+  const laneOf = new Map();
+  for (const plan of plans) {
+    if (!laneOf.has(plan.persona)) laneOf.set(plan.persona, []);
+    laneOf.get(plan.persona).push(plan.z);
+  }
+  const centres = [...laneOf.values()].map((zs) => zs.reduce((a, b) => a + b, 0) / zs.length).sort((a, b) => a - b);
+  for (let i = 1; i < centres.length; i++) assert.ok(centres[i] - centres[i - 1] > 0.2);
+  let failed = 0;
+  lines.forEach((line, i) => {
+    const first = line.xyz[2];
+    const last = line.xyz[(line.points - 1) * 3 + 2];
+    if (line.sepIndex >= 0) {
+      failed++;
+      assert.ok(last - plans[i].z > 0.5, `${line.id} wake does not lift`);
+      assert.ok(Math.abs(line.xyz[line.sepIndex * 3 + 2] - plans[i].z) < 1e-4);
+    } else assert.equal(last, first);
+  });
+  assert.ok(failed > 0);
+});

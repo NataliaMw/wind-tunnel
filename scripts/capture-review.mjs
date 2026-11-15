@@ -2,7 +2,7 @@ import { chromium } from "playwright-core";
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 const root = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
-const out = process.env.OUT || `${root}/docs/review/round-2`;
+const out = process.env.OUT || `${root}/docs/review/round-3`;
 mkdirSync(out, { recursive: true });
 const PORT = 8803;
 const server = spawn("node", ["scripts/serve.mjs", String(PORT)], { cwd: root, stdio: "ignore" });

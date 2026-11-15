@@ -34,6 +34,7 @@ const S = {
   comparison: null,
   hover: "",
   pinned: "",
+  featured: "",
   mode: "recorded",
   source: null,
   running: false,
@@ -165,6 +166,11 @@ function visitorById(id) {
   return set.visitors.find((v) => v.id === id) || null;
 }
 
+function titleInset() {
+  const head = $(".head");
+  return head && !phone.matches ? Math.round(head.getBoundingClientRect().height) + 14 : 0;
+}
+
 function stageSize() {
   const box = $("#chamber").getBoundingClientRect();
   return { width: Math.max(260, Math.round(box.width)), height: Math.max(260, Math.round(box.height)) };
@@ -179,7 +185,7 @@ function renderFig1Svg() {
   }
   const { width, height } = stageSize();
   const ghost = D.after ? { lines: D.after.lines, visitors: D.after.visitors } : null;
-  holder.innerHTML = figureOneSvg({ body: D.body, lines: set.lines, plans: set.plans, visitors: set.visitors, ghost, orientation: orientation(), selectedId: S.pinned || S.hover, mark: sourceMark(), width, height });
+  holder.innerHTML = figureOneSvg({ body: D.body, lines: set.lines, plans: set.plans, visitors: set.visitors, ghost, orientation: orientation(), selectedId: S.pinned || S.hover, markId: S.featured, inset: titleInset(), width, height });
 }
 
 function renderFig2() {
@@ -203,7 +209,7 @@ function renderTables() {
 }
 
 function renderLabel() {
-  const id = S.pinned || S.hover;
+  const id = S.pinned || S.hover || S.featured;
   const holder = $("#label");
   if (!id) {
     const done = currentSet().done.length;
@@ -220,11 +226,12 @@ function renderLabel() {
 
 function renderFootnotes() {
   const holder = $("#footnotes");
-  if (!S.pinned) {
-    holder.innerHTML = `<p class="foot-empty">Nothing is pinned. A pinned visitor's trace is printed here, turn by turn.</p>`;
+  const id = S.pinned || S.featured;
+  if (!id) {
+    holder.innerHTML = `<p class="foot-empty">Nothing has run yet.</p>`;
     return;
   }
-  holder.innerHTML = footnotesHtml(visitorById(S.pinned));
+  holder.innerHTML = footnotesHtml(visitorById(id));
 }
 
 function renderHits() {
@@ -280,7 +287,9 @@ async function renderSwatch() {
   if (job !== hashJob) return;
   S.swatchHash = hash;
   holder.innerHTML = swatchSvg(hash, 10);
-  $("#swatch-hash").textContent = `sha-256 of this report\n${hash.match(/.{1,16}/g).join("\n")}`;
+  const line = $("#swatch-hash");
+  line.textContent = `sha-256 ${hash.slice(0, 10)}…${hash.slice(-8)}`;
+  line.title = hash;
 }
 
 function refresh({ figures = true } = {}) {
@@ -303,6 +312,8 @@ function refresh({ figures = true } = {}) {
 function syncScene() {
   if (!scene) return;
   scene.setData({ body: D.body, before: D.before, after: D.after, orientation: orientation() });
+  scene.setInset(titleInset());
+  scene.setFeatured(S.featured);
   scene.setSelection(S.pinned || S.hover, !!S.pinned);
 }
 
@@ -342,7 +353,7 @@ function pickAt(clientX, clientY) {
   const x = clientX - box.left;
   const y = clientY - box.top;
   if (scene) return scene.pick(x, y);
-  const project = figureOneLayout(orientation(), Math.round(box.width), Math.round(box.height));
+  const project = figureOneLayout(orientation(), Math.round(box.width), Math.round(box.height), titleInset());
   return pickSvg(currentSet().lines, project, x, y);
 }
 
@@ -530,13 +541,14 @@ function loadRecorded(source = recorded) {
   S.after = null;
   S.comparison = null;
   S.patch = { agent: source.patch.agent, rationale: source.patch.rationale, append: source.patch.append, proof: source.patch.proof || [] };
-  S.pinned = featuredId(S.before);
-  S.hover = S.pinned;
+  S.pinned = "";
+  S.hover = "";
+  S.featured = featuredId(S.before);
   S.seed = source.seed;
   document.body.dataset.phase = "first";
   refresh();
-  if (scene) scene.play();
-  if (source.router.kind === "scripted") say(`Recorded run of the Tidewhistle copy, replaying. Source: ${sourceMark()}. It was made by a script, not a model, so it shows how the page works and says nothing about any model.`);
+  if (scene) scene.play({ instant: true });
+  if (source.router.kind === "scripted") say("A script played the agent in this run. It shows how the page works and says nothing about any model.");
   else say(`Recorded run on ${sourceMark()}, a small model on this machine. Most of the red here is the local server's 4096-token limit, not the agent: read the footnote of any line before you trust it.`);
 }
 
@@ -565,6 +577,7 @@ async function onSend() {
   S.patch = null;
   S.pinned = "";
   S.hover = "";
+  S.featured = "";
   document.body.dataset.phase = "first";
   refresh();
   say("Running the twenty on your model. Each line is drawn when its visitor has been judged.");
@@ -775,7 +788,7 @@ async function setRender(mode) {
     scene.resize();
     syncScene();
     scene.resume();
-    if (firstScene) scene.play();
+    if (firstScene) scene.play({ instant: true });
   } else {
     document.body.dataset.render = "svg";
     $("#toggle-render").textContent = "3D tunnel";
@@ -786,16 +799,24 @@ async function setRender(mode) {
 
 function tidyConductor() {
   const input = document.querySelector("#ns-input");
-  if (input) input.placeholder = "Write a line to the Conductor";
+  if (input && input.placeholder !== "Write a line to the Conductor") input.placeholder = "Write a line to the Conductor";
   const send = document.querySelector("#ns-send");
-  if (send) send.textContent = "Send";
+  if (send && send.textContent !== "Send") send.textContent = "Send";
   const clear = document.querySelector("#ns-newchat");
-  if (clear) clear.textContent = "Clear";
+  if (clear && clear.textContent !== "Clear") clear.textContent = "Clear";
+  const greeting = document.querySelector(".marginalia-widget .ns-msg.bot");
+  if (greeting && !greeting.dataset.plate && /Paste the address/.test(greeting.textContent)) {
+    greeting.dataset.plate = "true";
+    greeting.textContent = "Give me the address of a website's agent-manifest.json and I will send twenty made-up visitors at its agent, show you who broke it and where, and propose the smallest patch. Put a provider key in the settings at the foot of this drawer first. It stays in this browser.";
+  }
   const settings = document.querySelector(".marginalia-widget .ns-settings");
   if (settings) {
-    settings.open = false;
+    if (!settings.dataset.tidied) {
+      settings.dataset.tidied = "true";
+      settings.open = false;
+    }
     const summary = settings.querySelector("summary");
-    if (summary) summary.textContent = "Provider and key for the Conductor";
+    if (summary && summary.textContent !== "Provider and key for the Conductor") summary.textContent = "Provider and key for the Conductor";
   }
 }
 
@@ -805,8 +826,9 @@ async function bootConductor() {
     const { boot } = await import("./runtime/index.js");
     const siteBase = new URL("./", import.meta.url).href;
     await boot("#agent-app", { originUrl: siteBase, sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href });
-    status.textContent = "The Conductor is connected. Its own model settings are at the foot of this drawer.";
+    status.textContent = "Connected. Its own provider and key are at the foot of this drawer.";
     tidyConductor();
+    new MutationObserver(() => tidyConductor()).observe($("#agent-app"), { childList: true, subtree: true });
   } catch (error) {
     status.textContent = "The Conductor could not load. The plate still works.";
     console.error("Conductor startup failed", error);

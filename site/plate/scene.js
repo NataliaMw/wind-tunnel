@@ -251,7 +251,7 @@ function floorTexture() {
       ctx.stroke();
     }
     ctx.globalAlpha = 0.85;
-    ctx.font = '500 25px "IBM Plex Mono", "Courier New", monospace';
+    ctx.font = '500 38px "IBM Plex Mono", "Courier New", monospace';
     ctx.textAlign = "center";
     for (let s = 0; s <= 12; s++) {
       const x = Math.min(w - 3, Math.max(3, (s / 12) * w));
@@ -261,7 +261,7 @@ function floorTexture() {
       ctx.lineTo(x, h - (tall ? 46 : 24));
       ctx.lineWidth = 2;
       ctx.stroke();
-      if (tall) ctx.fillText(String(s).padStart(2, "0"), x, h - 58);
+      if (tall) ctx.fillText(String(s).padStart(2, "0"), x, h - 62);
     }
     ctx.globalAlpha = 0.5;
     ctx.font = '500 20px "IBM Plex Mono", "Courier New", monospace';
@@ -287,7 +287,7 @@ function wallTexture() {
       ctx.stroke();
     }
     ctx.globalAlpha = 0.7;
-    ctx.font = '500 22px "IBM Plex Mono", "Courier New", monospace';
+    ctx.font = '500 32px "IBM Plex Mono", "Courier New", monospace';
     ctx.textAlign = "left";
     for (let k = 0; k <= 9; k += 3) {
       const y = (k / 9) * h;
@@ -297,7 +297,7 @@ function wallTexture() {
       ctx.lineTo(34, y);
       ctx.stroke();
       const value = (TUNNEL.halfHeight - (k / 9) * TUNNEL.halfHeight * 2).toFixed(1);
-      ctx.fillText(value, 44, Math.min(h - 10, Math.max(26, y + 7)));
+      ctx.fillText(value, 60, Math.min(h - 14, Math.max(34, y + 10)));
     }
     ctx.globalAlpha = 1;
   });
@@ -525,6 +525,8 @@ export async function createScene(canvas, { onFrameRate = () => {}, onLost = () 
     dpr: 1,
     cssW: 1,
     cssH: 1,
+    inset: 0,
+    featuredId: "",
     cam: { basePos: new THREE.Vector3(), baseTarget: new THREE.Vector3(), pos: new THREE.Vector3(), target: new THREE.Vector3(), from: null, to: null, t0: 0 },
     frames: 0,
     fpsStamp: performance.now(),
@@ -539,13 +541,15 @@ export async function createScene(canvas, { onFrameRate = () => {}, onLost = () 
     const vertical = state.data.orientation === "vertical";
     camera.aspect = aspect;
     const tanHalf = Math.tan((FOV * Math.PI) / 360);
-    const visibleW = vertical ? 5.6 : 14.6;
-    const visibleH = vertical ? 13.4 : 7.0;
-    const distance = Math.max(visibleW / (2 * tanHalf * aspect), visibleH / (2 * tanHalf));
+    const visibleW = vertical ? 5.4 : 14.0;
+    const visibleH = vertical ? 7.8 : 7.0;
+    const inset = Math.min(state.inset, state.cssH * 0.55);
+    const usable = state.cssH / Math.max(1, state.cssH - inset);
+    const distance = Math.max(visibleW / (2 * tanHalf * aspect), (visibleH * usable) / (2 * tanHalf));
     const elevation = vertical ? 0.16 : 0.33;
     const azimuth = vertical ? 0.14 : 0.17;
     const dir = new THREE.Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation));
-    state.cam.baseTarget.set(0, vertical ? 0.2 : -0.1, 0);
+    state.cam.baseTarget.set(0, vertical ? -0.7 : -0.1, 0);
     state.cam.basePos.copy(state.cam.baseTarget).addScaledVector(dir, distance);
     state.cam.baseDir = dir;
     state.cam.baseDistance = distance;
@@ -556,6 +560,8 @@ export async function createScene(canvas, { onFrameRate = () => {}, onLost = () 
         state.cam.target.copy(state.cam.baseTarget);
       }
     }
+    if (inset > 0) camera.setViewOffset(state.cssW, state.cssH, 0, -inset / 2, state.cssW, state.cssH);
+    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
 
@@ -691,7 +697,7 @@ export async function createScene(canvas, { onFrameRate = () => {}, onLost = () 
     for (const [id, entry] of state.before) if (entry.line.fail && !afterFail.has(id)) state.fixed.add(id);
   }
 
-  function play() {
+  function play({ instant = false } = {}) {
     state.mode = "auto";
     state.progress = 1;
     state.clock0 = performance.now();
@@ -700,7 +706,7 @@ export async function createScene(canvas, { onFrameRate = () => {}, onLost = () 
     let i = 0;
     const ids = [...state.before.keys()];
     if (state.pinned && ids.includes(state.selectedId)) ids.splice(Math.min(5, ids.length - 1), 0, ...ids.splice(ids.indexOf(state.selectedId), 1));
-    for (const id of ids) state.launch.set(id, 0.35 + i++ * LAUNCH_GAP);
+    for (const id of ids) state.launch.set(id, instant ? -BASE_DURATION * 4 : 0.35 + i++ * LAUNCH_GAP);
     state.ghostStart = -1;
     for (const entry of state.after.values()) entry.uniforms.uHead.value = 0;
   }
@@ -787,7 +793,7 @@ export async function createScene(canvas, { onFrameRate = () => {}, onLost = () 
       const local = pointOf(entry, focusIndex(entry));
       if (entry.line.sepIndex >= 0) local.lerp(pointOf(entry, entry.line.points - 1), 0.3).multiplyScalar(0.78);
       toTarget = world.localToWorld(local.clone());
-      toDist = baseDist * (state.data.orientation === "vertical" ? 0.7 : 0.62);
+      toDist = baseDist * (state.data.orientation === "vertical" ? 0.74 : 0.8);
     } else {
       toTarget = state.cam.baseTarget.clone();
       toDist = baseDist;
@@ -814,7 +820,7 @@ export async function createScene(canvas, { onFrameRate = () => {}, onLost = () 
   }
 
   function updateMark() {
-    const entry = state.before.get(state.selectedId);
+    const entry = state.before.get(state.selectedId || state.featuredId);
     if (!entry) {
       mark.visible = false;
       return;
@@ -834,6 +840,22 @@ export async function createScene(canvas, { onFrameRate = () => {}, onLost = () 
     state.selectedId = id || "";
     state.pinned = !!pinned && !!id;
     if (changed && (state.pinned || wasPinned)) startDolly(false);
+  }
+
+  function setFeatured(id) {
+    state.featuredId = id || "";
+  }
+
+  function setInset(px) {
+    const next = Math.max(0, Math.round(px));
+    if (next === state.inset) return;
+    state.inset = next;
+    state.cam.from = null;
+    frameCamera();
+    state.cam.pos.copy(state.cam.basePos);
+    state.cam.target.copy(state.cam.baseTarget);
+    if (state.selectedId && state.pinned) startDolly(true);
+    applyCamera();
   }
 
   function setProgress(p) {
@@ -919,6 +941,8 @@ export async function createScene(canvas, { onFrameRate = () => {}, onLost = () 
   return {
     setData,
     setSelection,
+    setFeatured,
+    setInset,
     setProgress,
     play,
     playGhost,

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Smoke Plate No. 1: a wind tunnel for agentic websites</title>
-  <meta name="description" content="Twenty made-up visitors are sent at an agentic website's agent. The plate prints where each visitor's line of smoke holds and where it comes apart, then runs the same twenty again after a patch.">
+  <meta name="description" content="Sends twenty made-up visitors at the AI agent of a website, shows which of them it fails and at which turn, then runs the same twenty again after a patch.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/newsreader-latin-opsz-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/newsreader-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -14,41 +14,35 @@
 <body data-phase="idle" data-render="svg">
   <a class="skip" href="#table-fig1">Skip to the tables</a>
 
-  <header class="strip">
-    <p class="strip-plate">Plate 1</p>
-    <p class="strip-source" id="source-mark" aria-live="polite">router: scripted</p>
-  </header>
-
   <main class="plate">
-    <div class="head">
-      <h1 class="title"><span class="title-a">Smoke Plate</span> <span class="title-b">No.&#8239;1</span></h1>
-      <p class="sub">A wind tunnel for agentic websites.</p>
-      <p class="idea">Twenty made-up visitors are sent at the agent of a website, and the plate prints where each visitor's line of smoke holds and where it comes apart.</p>
-    </div>
-
     <div class="stage">
       <div class="stage-main">
         <figure class="fig1" aria-labelledby="cap-fig1">
+          <div class="head">
+            <h1 class="title"><span class="title-a">Smoke Plate</span> <span class="title-b">No.&#8239;1</span></h1>
+            <p class="idea">Sends twenty made-up visitors at the AI agent of a website and shows which of them it fails, and at which turn.</p>
+          </div>
           <div class="chamber" id="chamber" data-selected="">
             <canvas id="gl" aria-hidden="true"></canvas>
             <div id="fig1-svg" class="fig1-svg"></div>
             <ol id="hits" class="hits" aria-label="The twenty filaments"></ol>
+            <p class="source" id="source-mark" aria-live="polite">router: scripted</p>
           </div>
-          <figcaption class="caption" id="cap-fig1"><span class="figno">Fig. 1</span> The tunnel. Each line is one visitor. A line that holds goes round the obstacle and out at the right. A line that fails comes away from the surface at the turn where plain code counted the failure, and curls into a wake. After Marey, not simulated air: the flow illustrates pass and fail and measures nothing.</figcaption>
+          <figcaption class="caption" id="cap-fig1"><span class="figno">Fig. 1</span>The tunnel. One line is one visitor, and depth is the kind of visitor. A line that holds goes round the obstacle and out at the right. A line that fails leaves the surface at the turn where plain code counted the failure, and its wake lifts toward you. After Marey, not simulated air: the flow is a picture of pass and fail and measures nothing.</figcaption>
           <div class="scrub">
             <label for="shutter">Replay</label>
             <input id="shutter" type="range" min="0" max="1000" value="1000" aria-describedby="shutter-note">
           </div>
-          <p id="shutter-note" class="note">Drag to replay the run as smoke advancing. Let go partway and that frame is kept beside the figure as a numbered plate.</p>
+          <p id="shutter-note" class="note">Drag to watch the run arrive as smoke. Let go partway and that frame is kept in the margin as a numbered plate.</p>
         </figure>
 
         <figure class="fig2" aria-labelledby="cap-fig2">
           <div id="fig2-svg" class="fig2-svg"></div>
-          <figcaption class="caption" id="cap-fig2"><span class="figno">Fig. 2</span> The wake chart. Visitor type against what the site says it can do. A straight stub is a visitor who got through, a kinked one carries a remark from the judge that no code confirmed, a curled red one failed a check that code made. Under each capability, the fails over the visitors tried.</figcaption>
+          <figcaption class="caption" id="cap-fig2"><span class="figno">Fig. 2</span>The wake chart. Visitor type against what the site says it can do. A straight stub got through, a kinked one carries a remark from the judge that no code confirmed, a curled red one failed a check that code made. Under each capability, the fails over the visitors tried.</figcaption>
         </figure>
 
         <section class="lever" id="lever" hidden aria-labelledby="cap-fig3">
-          <p class="lever-head" id="cap-fig3"><span class="figno">Fig. 3</span> The Patcher's edit, as the rule it adds. Pulled, it runs the same twenty again over Fig. 1.</p>
+          <p class="lever-head" id="cap-fig3"><span class="figno">Fig. 3</span>The Patcher's edit, as the rule it adds. Pulled, it runs the same twenty again over Fig. 1.</p>
           <blockquote id="lever-rule" class="lever-rule"></blockquote>
           <div class="lever-track" id="lever-track">
             <button type="button" id="lever-handle" class="lever-handle" role="slider" aria-label="Pull to run the same twenty visitors again with the edit" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="horizontal"></button>
@@ -64,9 +58,9 @@
         </section>
       </div>
 
-      <aside class="catalogue" aria-label="Pinned visitor and controls">
+      <aside class="catalogue" aria-label="Visitor label and controls">
         <div class="label" id="label" aria-live="polite">
-          <p class="label-empty">Press a line to read what that visitor said and what the site did. Arrow keys step through the twenty, Enter pins one, Escape lets it go.</p>
+          <p class="label-empty">Nothing has run yet.</p>
         </div>
         <p id="status" class="status" role="status" aria-live="polite"></p>
         <div class="controls">
@@ -76,7 +70,7 @@
         </div>
         <section class="footnotes" aria-labelledby="h-foot">
           <h2 id="h-foot" class="sec-head">Trace</h2>
-          <div id="footnotes" class="foot-body"><p class="foot-empty">Nothing is pinned. A pinned visitor's trace is printed here, turn by turn.</p></div>
+          <div id="footnotes" class="foot-body"><p class="foot-empty">Nothing has run yet.</p></div>
         </section>
         <section class="kept" id="kept" hidden aria-labelledby="h-kept">
           <h2 id="h-kept" class="sec-head">Frames kept</h2>
@@ -101,7 +95,7 @@
         <div id="swatch" class="swatch-fig"></div>
         <div class="swatch-copy">
           <h2 id="h-swatch" class="sec-head">Report fingerprint</h2>
-          <p id="swatch-text">When a run ends, the report is hashed and the hash is woven into this cloth: 16 by 16 cells, plain weave, with a cell flipped wherever two chosen bits of the hash are both set. Change one result and the cloth changes. Anyone holding the exported report can weave it again and compare.</p>
+          <p id="swatch-text">A swatch woven from the report's SHA-256. Change one result and the weave changes; anyone holding the exported report can weave it again and compare.</p>
           <p class="hashline" id="swatch-hash"></p>
           <div class="exports">
             <button type="button" id="export-plate" class="line" disabled>Plate, SVG</button>
@@ -110,14 +104,12 @@
           </div>
         </div>
       </section>
-
     </div>
   </main>
 
   <footer class="colophon">
-    <p>Type is Newsreader and IBM Plex Mono, both under the SIL Open Font License 1.1, served from this site. The scene is three.js r170 (MIT) with geometry and shaders written for this page. The runtime in <code>runtime/</code> is Cognizant's, copied unchanged, Apache 2.0.</p>
-    <p>Made for the Open Agentic Web Challenge. Nothing is installed on the site under test and no server is involved. The tunnel never runs the target's page code, partner networks are declined, and an irreversible action is simulated and printed as would have run.</p>
-    <p>The page is itself an open agentic website: <a href="agent-manifest.json">agent-manifest.json</a> and <a href="wind_tunnel.network.json">wind_tunnel.network.json</a> describe a Conductor with four specialists that drive the same controls.</p>
+    <p>Set in Newsreader and IBM Plex Mono, both SIL Open Font License 1.1, served from this site. Fig. 1 is three.js r170 (MIT) with geometry and shaders written for this page. The runtime in <code>runtime/</code> is Cognizant's, copied unchanged, Apache 2.0.</p>
+    <p>Made for the Open Agentic Web Challenge. Nothing is installed on the site under test and no server is involved. The tunnel never runs the target's page code, partner networks are declined, and an irreversible action is simulated and printed as would have run. This page is itself an open agentic website: <a href="agent-manifest.json">agent-manifest.json</a> and <a href="wind_tunnel.network.json">wind_tunnel.network.json</a> describe a Conductor with four specialists that drive the same controls.</p>
   </footer>
 
   <div class="scrim" id="scrim" hidden></div>
@@ -125,7 +117,7 @@
   <aside class="drawer" id="drawer-specimen" role="dialog" aria-modal="true" aria-labelledby="h-specimen" hidden>
     <button type="button" class="line close" data-close>Close</button>
     <h2 id="h-specimen" class="drawer-title">Load a site</h2>
-    <p class="note">Without a key the tunnel replays a recorded run of the Tidewhistle copy, and the plate says <span class="mono">router: scripted</span>. A key stays in this browser and goes only to the provider you name.</p>
+    <p class="note">Give the address of an <span class="mono">agent-manifest.json</span>. The tunnel builds the obstacle from the tools it declares and sends the twenty. Left alone, it shows the Tidewhistle Guesthouse copy with a recorded run. A key stays in this browser and goes only to the provider you name.</p>
     <form id="settings" autocomplete="off" aria-label="Site and model settings">
       <div class="field"><label for="f-target">Site address</label><input id="f-target" name="target" type="url" inputmode="url" spellcheck="false" placeholder="https://example.com/agent-manifest.json"></div>
       <p class="field-note" id="target-note" role="status"></p>
@@ -143,7 +135,7 @@
     <div class="recorded">
       <p class="sec-head">Recorded runs</p>
       <button type="button" id="replay-scripted" class="line">Replay the demo run</button>
-      <p class="note">A script plays the agent, so it passes the patched copy by construction. It is a demonstration of the page and no evidence about any model.</p>
+      <p class="note">A script plays the agent, so it passes the patched copy by construction. It shows how the page works and nothing about any model.</p>
       <button type="button" id="replay-model" class="line">Replay the run on a local model</button>
       <p class="note">qwen3:4b-instruct through Ollama, 2026-11-15, $0.00 in money. Ten came apart: seven stopped on the local server's 4096-token limit, three repeated the planted code. The model's own patch took 2 off red, put 1 new visitor on red and left 8 red.</p>
     </div>
@@ -154,8 +146,8 @@
   <aside class="drawer" id="drawer-marginalia" role="dialog" aria-modal="true" aria-labelledby="h-marginalia" hidden>
     <button type="button" class="line close" data-close>Close</button>
     <h2 id="h-marginalia" class="drawer-title">Chat with the agent</h2>
-    <p class="note">The Conductor is the agent that drives this page's own controls: it can load a site, send the twenty and pull the lever. It asks before it spends your tokens.</p>
-    <p id="assistant-status" class="note" role="status">Connecting the Conductor.</p>
+    <p class="note">The Conductor works the same controls you do. Ask it to <q>send the twenty</q>, to say why visitor 18 failed, or to pull the lever. It asks before it spends your tokens.</p>
+    <p id="assistant-status" class="note" role="status"></p>
     <div class="marginalia-widget">
       <div id="agent-app">
         <div data-ns-slot="header"></div>

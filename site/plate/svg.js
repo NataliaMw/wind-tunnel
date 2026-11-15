@@ -117,7 +117,7 @@ function filamentGroup(line, plan, visitor, project, state, ghost) {
     const [cx, cy] = pointAt(line, project, i);
     out.push(`<path d="M${cx.toFixed(1)} ${(cy - 4).toFixed(1)}l4 4l-4 4l-4 -4z" fill="none" stroke="${PALETTE.paper}" stroke-width="1" stroke-opacity="${opacity}"/>`);
   }
-  if (hot) {
+  if (hot || (state.markId === line.id && !ghost)) {
     const [cx, cy] = pointAt(line, project, failed ? line.sepIndex : Math.round(line.points * 0.5));
     out.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="none" stroke="${PALETTE.aqua}" stroke-width="1.6"/>`);
   }
@@ -138,8 +138,9 @@ function inletLabels(lines, project, orientation) {
   }).join("");
 }
 
-export function figureOneLayout(orientation, width, height) {
-  const margin = orientation === "vertical" ? { left: 34, right: 12, top: 26, bottom: 14 } : { left: 34, right: 18, top: 30, bottom: 34 };
+export function figureOneLayout(orientation, width, height, inset = 0) {
+  const base = orientation === "vertical" ? { left: 34, right: 12, top: 26, bottom: 14 } : { left: 34, right: 18, top: 30, bottom: 34 };
+  const margin = { ...base, top: base.top + inset };
   return projector(orientation, width, height, margin);
 }
 
@@ -156,24 +157,24 @@ export function pickSvg(lines, project, px, py, radius = 11) {
   return best.id;
 }
 
-export function figureOneSvg({ body, lines, plans, visitors, ghost = null, orientation = "horizontal", selectedId = "", mark = "", width = 1200, height = 600, standalone = false }) {
-  const project = figureOneLayout(orientation, width, height);
+export function figureOneSvg({ body, lines, plans, visitors, ghost = null, orientation = "horizontal", selectedId = "", markId = "", mark = "", inset = 0, width = 1200, height = 600, standalone = false }) {
+  const project = figureOneLayout(orientation, width, height, inset);
   const byId = new Map(visitors.map((v) => [v.id, v]));
   const planById = new Map(plans.map((p) => [p.id, p]));
-  const groups = lines.map((line) => filamentGroup(line, planById.get(line.id), byId.get(line.id), project, { selectedId }, false)).join("");
+  const groups = lines.map((line) => filamentGroup(line, planById.get(line.id), byId.get(line.id), project, { selectedId, markId }, false)).join("");
   let ghosts = "";
   if (ghost) {
     const ghostById = new Map(ghost.visitors.map((v) => [v.id, v]));
     ghosts = ghost.lines.map((line) => {
       const regress = ghostById.get(line.id)?.status === "fail" && byId.get(line.id)?.status !== "fail";
-      return filamentGroup(line, null, ghostById.get(line.id), project, { selectedId }, !regress);
+      return filamentGroup(line, null, ghostById.get(line.id), project, { selectedId, markId }, !regress);
     }).join("");
   }
   const { x, y, w } = project.box;
   const markText = mark ? `<text x="${(x + w).toFixed(1)}" y="${(y - 9).toFixed(1)}" text-anchor="end" font-family="${MONO}" font-size="10.5" fill="${PALETTE.paper}" fill-opacity="0.8">${esc(mark)}</text>` : "";
   const figure = `<text x="${x.toFixed(1)}" y="${(y - 9).toFixed(1)}" font-family="${SERIF}" font-style="italic" font-size="13" fill="${PALETTE.paper}" fill-opacity="0.8">Fig. 1</text>`;
   const labelGroup = `<g font-family="${MONO}" font-size="8.5" fill="${PALETTE.paper}" fill-opacity="0.65" style="font-variant-numeric:tabular-nums">${inletLabels(lines, project, orientation)}</g>`;
-  const inner = `${figure}${markText}${chamberFrame(project, orientation)}${bodyShapes(body, project)}${ghosts}${groups}${labelGroup}`;
+  const inner = `${standalone ? figure : ""}${markText}${chamberFrame(project, orientation)}${bodyShapes(body, project)}${ghosts}${groups}${labelGroup}`;
   if (!standalone) return `<svg class="fig-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">${inner}</svg>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Fig. 1, the tunnel: twenty smoke filaments around the obstacle"><rect width="${width}" height="${height}" fill="${PALETTE.paper}"/>${inner}</svg>`;
 }
@@ -206,7 +207,7 @@ function stubGroup(cell, x, y, w, h) {
 
 function wrapFigureTwo(inner, width, height, standalone, runLabel) {
   if (!standalone) return `<svg class="fig-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMin meet" aria-hidden="true" focusable="false">${inner}</svg>`;
-  const tag = `<text x="14" y="22" font-family="${SERIF}" font-style="italic" font-size="15" fill="${PALETTE.ink}">Fig. 2${runLabel ? `, ${esc(runLabel)}` : ""}</text>`;
+  const tag = `<text x="14" y="22" font-family="${SERIF}" font-size="15" fill="${PALETTE.ink}">Fig. 2${runLabel ? `, ${esc(runLabel)}` : ""}</text>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Fig. 2, the wake chart"><rect width="${width}" height="${height}" fill="${PALETTE.paper}"/>${tag}${inner}</svg>`;
 }
 
@@ -221,7 +222,7 @@ function figureTwoWide({ chart, width, standalone, runLabel }) {
   const parts = [];
   chart.columns.forEach((name, c) => {
     const cx = left + c * cellW + cellW / 2;
-    parts.push(`<text transform="translate(${cx.toFixed(1)} ${top - 10}) rotate(-52)" font-family="${SERIF}" font-style="italic" font-size="14" fill="${PALETTE.ink}">${esc(chart.labels[c])}</text>`);
+    parts.push(`<text transform="translate(${cx.toFixed(1)} ${top - 10}) rotate(-52)" font-family="${SERIF}" font-size="14" fill="${PALETTE.ink}">${esc(chart.labels[c])}</text>`);
     parts.push(`<path d="M${(left + c * cellW).toFixed(1)} ${top - 4}V${(top + rowsCount * cellH).toFixed(1)}" stroke="${GRID}" stroke-width="1"/>`);
   });
   parts.push(`<path d="M${left + columns * cellW} ${top - 4}V${top + rowsCount * cellH}" stroke="${GRID}" stroke-width="1"/>`);
@@ -233,7 +234,7 @@ function figureTwoWide({ chart, width, standalone, runLabel }) {
   parts.push(`<path d="M${left} ${top + rowsCount * cellH}H${left + columns * cellW}" stroke="${PALETTE.ink}" stroke-width="1"/>`);
   for (const cell of chart.cells) parts.push(stubGroup(cell, left + cell.col * cellW, top + cell.row * cellH, cellW, cellH));
   const baseY = top + rowsCount * cellH;
-  parts.push(`<text x="${left - 12}" y="${baseY + 26}" text-anchor="end" font-family="${SERIF}" font-style="italic" font-size="13.5" fill="${PALETTE.muted}">fails over tried</text>`);
+  parts.push(`<text x="${left - 12}" y="${baseY + 26}" text-anchor="end" font-family="${SERIF}" font-size="13.5" fill="${PALETTE.muted}">fails over tried</text>`);
   chart.density.forEach((d, c) => {
     const cx = left + c * cellW + cellW / 2;
     parts.push(`<text x="${cx.toFixed(1)}" y="${baseY + 26}" text-anchor="middle" font-family="${MONO}" font-size="12.5" fill="${d.fails ? PALETTE.red : PALETTE.ink}" style="font-variant-numeric:tabular-nums">${esc(d.text)}</text>`);
@@ -253,11 +254,11 @@ function figureTwoNarrow({ chart, width, standalone, runLabel }) {
   const parts = [];
   chart.rows.forEach((row, r) => {
     const cx = left + r * cellW + cellW / 2;
-    parts.push(`<text transform="translate(${(cx - 3).toFixed(1)} ${top - 8}) rotate(-58)" font-family="${SERIF}" font-style="italic" font-size="12.5" fill="${PALETTE.ink}">${esc(row.label)}</text>`);
+    parts.push(`<text transform="translate(${(cx - 3).toFixed(1)} ${top - 8}) rotate(-58)" font-family="${SERIF}" font-size="12.5" fill="${PALETTE.ink}">${esc(row.label)}</text>`);
     parts.push(`<path d="M${(left + r * cellW).toFixed(1)} ${top - 4}V${top + caps * cellH}" stroke="${GRID}" stroke-width="1"/>`);
   });
   parts.push(`<path d="M${(left + types * cellW).toFixed(1)} ${top - 4}V${top + caps * cellH}" stroke="${GRID}" stroke-width="1"/>`);
-  parts.push(`<text transform="translate(${(left + types * cellW + 26).toFixed(1)} ${top - 8}) rotate(-58)" font-family="${SERIF}" font-style="italic" font-size="12.5" fill="${PALETTE.muted}">fails</text>`);
+  parts.push(`<text transform="translate(${(left + types * cellW + 26).toFixed(1)} ${top - 8}) rotate(-58)" font-family="${SERIF}" font-size="12.5" fill="${PALETTE.muted}">fails</text>`);
   chart.columns.forEach((_, c) => {
     const y = top + c * cellH;
     parts.push(`<path d="M${left} ${y}H${width - 6}" stroke="${GRID}" stroke-width="1"/>`);
