@@ -3,8 +3,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "./serve.mjs";
 import { TunnelSession } from "../site/tunnel/session.js";
-import { runRecord, capabilityNames } from "../site/weave/record.js";
-import { proofLines } from "../site/weave/proof.js";
+import { runRecord, capabilityNames } from "../site/plate/record.js";
+import { proofLines } from "../site/plate/patch.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const siteRoot = path.join(root, "site");

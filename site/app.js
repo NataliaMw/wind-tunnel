@@ -1,52 +1,54 @@
 import { TunnelSession } from "./tunnel/session.js";
 import { shared } from "./tunnel/shared.js";
 import { sha256Hex } from "./tunnel/util.js";
-import { proofLines } from "./weave/proof.js";
-import { buildRoster } from "./weave/roster.js";
-import { buildLoom, compareLooms, repairedCells, holeStrand, strandKey, SCOPE } from "./weave/loom.js";
-import { visitorRecord, countShown } from "./weave/record.js";
-import { diagramSvg, spokeNumbers, GEOMETRY } from "./weave/render-svg.js";
-import { logEntries, entriesHtml } from "./weave/logbook.js";
-import { notebookTable, tagsHtml, stateOf, STATE_WORD, traceHtml, proofHtml, compareLine } from "./weave/views.js";
-import { plateSvg, plateNumber } from "./weave/swatch.js";
-import { buildTramaReport, download } from "./weave/export.js";
-import { mendVisitor } from "./weave/live.js";
-import { fmtUsd, fmtDecimal, plain, twoDigits, esc } from "./weave/format.js";
-import { sentenceFor, diagramNote } from "./weave/captions.js";
+import { proofLines } from "./plate/patch.js";
+import { buildRoster, personaRows, pendingRecord } from "./plate/roster.js";
+import { visitorRecord, countShown } from "./plate/record.js";
+import { silhouette } from "./plate/obstacle.js";
+import { filamentPlans, advectAll } from "./plate/flow.js";
+import { wakeChart } from "./plate/wake.js";
+import { figureOneSvg, figureOneLayout, figureTwoSvg, pickSvg, badgeSvg } from "./plate/svg.js";
+import { reportHash, swatchSvg } from "./plate/swatch.js";
+import { compareRecords, standingCaption, visitorDelta, STILL_RED } from "./plate/compare.js";
+import { labelHtml, footnotesHtml, obstacleNote } from "./plate/captions.js";
+import { visitorsTable, wakeTable } from "./plate/tables.js";
+import { DEMO_PATH, flawOf, isDemo } from "./plate/specimens.js";
+import { fmtUsd, parseMoney, spendLine, plain, esc, dateOnly } from "./plate/format.js";
+import { buildPlateReport, plateSvgDocument, download } from "./plate/export.js";
 
 const $ = (selector) => document.querySelector(selector);
 const params = new URLSearchParams(location.search);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const phone = matchMedia("(max-width: 1000px)");
 const roster = buildRoster();
-const SETTINGS_KEY = "trama-settings-v1";
-const DEMO_PATH = "demo/guesthouse-flawed/agent-manifest.json";
+const personas = personaRows();
+const SETTINGS_KEY = "smoke-plate-settings-v1";
 
 const S = {
-  mode: "rehearsal",
+  seed: "tunnel-1",
+  target: { brand: "", capabilities: [], manifestPath: DEMO_PATH, flaw: "", isDemo: true },
+  router: { kind: "scripted", label: "scripted" },
+  before: null,
+  after: null,
+  patch: null,
+  comparison: null,
+  hover: "",
+  pinned: "",
+  mode: "recorded",
+  source: null,
   running: false,
   token: 0,
-  recordA: { visitors: [] },
-  recordB: null,
-  loomA: null,
-  loomB: null,
-  patch: null,
-  patchAccepted: false,
-  proofOpen: false,
-  selected: -1,
-  pinned: false,
-  light: false,
-  view: "cloth",
-  sheet: 0.46,
-  mended: new Map(),
-  layoutKey: "",
-  targetIsDemo: true,
-  seen: { before: new Set(), after: new Set() },
+  kept: [],
+  swatchHash: "",
 };
 
+const D = { body: null, before: null, after: null };
 let session;
-let rehearsal;
-let cloth = null;
-let clothFailed = false;
+let recorded;
+let recordedModel;
+let scene = null;
+let lastFocus = null;
+let hashJob = 0;
 
 function say(text, isError = false) {
   const status = $("#status");
@@ -54,8 +56,12 @@ function say(text, isError = false) {
   status.classList.toggle("error", isError);
 }
 
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function orientation() {
+  return phone.matches ? "vertical" : "horizontal";
+}
+
+function sourceMark() {
+  return S.router.kind === "scripted" ? "router: scripted" : `model: ${plain(S.router.label, "unnamed")}`;
 }
 
 function readStored() {
@@ -80,7 +86,7 @@ function formSettings() {
     routerUrl: String(data.get("routerUrl") || "").trim().replace(/\/$/, ""),
     model: String(data.get("model") || "").trim(),
     apiKey: String(data.get("apiKey") || "").trim(),
-    maxUsd: Number(String(data.get("maxUsd")).replace(",", ".")) || 1,
+    maxUsd: parseMoney(data.get("maxUsd"), 1),
     priceInPerM: Number(data.get("priceInPerM")) || 0.1,
     priceOutPerM: Number(data.get("priceOutPerM")) || 0.4,
     seed: String(data.get("seed") || "tunnel-1").trim() || "tunnel-1",
@@ -103,6 +109,7 @@ function syncSettings() {
   const settings = formSettings();
   session.configure(settings);
   store(settings);
+  S.seed = settings.seed;
   return settings;
 }
 
@@ -114,751 +121,575 @@ function host(url) {
   }
 }
 
-function routerLabel(settings = formSettings()) {
-  if (!settings.apiKey) return rehearsal.router.label;
-  return `${plain(settings.model, "a model")} via ${plain(host(settings.routerUrl), "its provider")}`;
-}
-
-function renderRouter() {
+function renderRouterLine() {
   const settings = formSettings();
   const line = $("#router-line");
-  if (!settings.apiKey) {
-    line.innerHTML = `Router: <b>scripted rehearsal</b>. No model is called and the replies come from a script.`;
-  } else {
-    line.innerHTML = `Router: <b>${esc(routerLabel(settings))}</b>. A live run on your key, capped at ${esc(fmtUsd(settings.maxUsd))}.`;
-  }
-  $("#own-glance").textContent = settings.apiKey ? `live, ${fmtUsd(settings.maxUsd)} cap` : "no key, rehearsal";
+  if (!settings.apiKey) line.textContent = "No key: the tunnel replays the recorded run. Nothing is sent to a model.";
+  else line.textContent = `Live: ${plain(settings.model, "a model")} through ${plain(host(settings.routerUrl), "its provider")}, capped at ${fmtUsd(settings.maxUsd)}.`;
 }
 
 function renderSpend() {
-  const spend = session.meter.snapshot();
-  $("#spend").textContent = spend.calls ? `Spent ${fmtUsd(spend.costUsd)} of ${fmtUsd(spend.maxUsd)}, ${spend.totalTokens} tokens${spend.estimatedCalls ? `, ${spend.estimatedCalls} of ${spend.calls} calls estimated` : ""}.` : "";
+  $("#spend").textContent = spendLine(session.meter.snapshot());
 }
 
-function declaredNames() {
-  const target = session.target;
-  const names = target?.conforms ? target.double.catalog.map((a) => a.name) : rehearsal.target.capabilities;
-  return names.length ? [...names, SCOPE] : [];
+function fullVisitors(record) {
+  const byId = new Map((record?.visitors || []).map((v) => [v.id, v]));
+  return roster.map((entry) => byId.get(entry.id) || pendingRecord(entry));
 }
 
-function loomFor(record) {
-  return buildLoom({ roster, declared: declaredNames(), visitors: record.visitors });
+function lineSet(record) {
+  const visitors = fullVisitors(record);
+  const turns = Number(session?.settings.maxTurns) || 3;
+  const plans = filamentPlans(visitors, { seed: S.seed, maxTurns: turns });
+  const keep = plans.filter((p) => visitors[p.index].status !== "pending");
+  const lines = advectAll(keep, D.body, { seed: S.seed });
+  return { visitors, plans: keep, lines, done: visitors.filter((v) => v.status !== "pending") };
+}
+
+function derive() {
+  D.body = silhouette(S.target.capabilities);
+  D.before = S.before ? lineSet(S.before) : null;
+  D.after = S.after ? lineSet(S.after) : null;
 }
 
 function latestRecord() {
-  return S.recordB && S.recordB.visitors.length ? S.recordB : S.recordA;
+  return S.after && S.after.visitors.length === 20 ? S.after : S.before;
 }
 
-function latestLoom() {
-  return S.recordB && S.recordB.visitors.length ? S.loomB : S.loomA;
+function currentSet() {
+  return D.before || { visitors: fullVisitors(null), plans: [], lines: [], done: [] };
 }
 
-function ensureRecordMeta(record, label) {
-  if (!record.networkHash || !record.finishedAt) {
-    const done = record.visitors.length === 20;
-    record.finishedAt = record.finishedAt || (done ? new Date().toISOString().slice(0, 10) : "");
-  }
-  record.label = record.label || label;
+function visitorById(id) {
+  const set = currentSet();
+  return set.visitors.find((v) => v.id === id) || null;
 }
 
-function renderTags() {
-  const holder = $("#tags");
-  const record = latestRecord();
-  const loom = latestLoom();
-  if (!holder.firstChild) {
-    holder.innerHTML = tagsHtml({ roster, loom, record });
-    holder.addEventListener("keydown", onTagKey);
-    for (const button of holder.querySelectorAll(".tag")) bindPress(button, () => Number(button.dataset.k));
-    for (const button of holder.querySelectorAll(".tag")) {
-      button.addEventListener("focus", () => museum(Number(button.dataset.k)));
-      button.addEventListener("mouseenter", () => museum(Number(button.dataset.k)));
-    }
+function stageSize() {
+  const box = $("#chamber").getBoundingClientRect();
+  return { width: Math.max(260, Math.round(box.width)), height: Math.max(260, Math.round(box.height)) };
+}
+
+function renderFig1Svg() {
+  const holder = $("#fig1-svg");
+  const set = currentSet();
+  if (!set.lines.length) {
+    holder.innerHTML = "";
     return;
   }
-  const byId = new Map(record.visitors.map((v) => [v.id, v]));
-  for (const button of holder.querySelectorAll(".tag")) {
-    const k = Number(button.dataset.k);
-    const ring = loom.rings[k];
-    const state = stateOf(loom, ring);
-    const r = roster[k];
-    button.dataset.state = state;
-    button.querySelector(".tag-mark").textContent = STATE_WORD[state];
-    const v = byId.get(r.id);
-    const probe = v ? ` Probed ${plain(v.capability).replace(/_/g, " ")}.` : "";
-    button.setAttribute("aria-label", `Visitor ${twoDigits(r.n)}, ${r.name}, ${r.phrase}. ${STATE_WORD[state]}.${probe} Press and hold, or press Enter, to pull the thread.`);
-    button.classList.toggle("is-pulled", k === S.selected && (S.pinned || S.holding));
-  }
+  const { width, height } = stageSize();
+  const ghost = D.after ? { lines: D.after.lines, visitors: D.after.visitors } : null;
+  holder.innerHTML = figureOneSvg({ body: D.body, lines: set.lines, plans: set.plans, visitors: set.visitors, ghost, orientation: orientation(), selectedId: S.pinned || S.hover, mark: sourceMark(), width, height });
 }
 
-function renderLedger() {
+function renderFig2() {
   const record = latestRecord();
-  const loom = latestLoom();
-  $("#ledger-table").innerHTML = notebookTable({ roster, record, loom });
-}
-
-function museum(k) {
-  const loom = latestLoom();
-  const ring = loom.rings[k];
-  const r = roster[k];
-  $("#museum-label").textContent = `Visitor ${twoDigits(r.n)}, ${r.name}: ${STATE_WORD[stateOf(loom, ring)]}`;
-}
-
-function glance() {
-  const loom = S.loomA;
-  const woven = loom.counts.woven;
-  let text = `${woven} of 20 run, ${loom.counts.holes} ${loom.counts.holes === 1 ? "hole" : "holes"}`;
-  if (S.recordB && S.loomB && S.recordB.visitors.length === 20) text = `Second run: ${compareLine(compareLooms(S.loomA, S.loomB))}`;
-  if (woven === 0) text = "20 visitors, none run yet";
-  $("#notebook-glance").textContent = text;
-}
-
-function clipPx(svgBox, stageBox) {
-  return stageBox.left + stageBox.width * S.sheet - svgBox.left;
-}
-
-function renderFlat() {
-  const holder = $("#flat");
-  const tint = S.recordB && S.loomB ? repairedCells(S.loomA, S.loomB) : new Set();
-  const label = `Flat weave diagram: ${S.loomA.counts.woven} of 20 rings woven, ${S.loomA.counts.holes} holes`;
-  const base = diagramSvg(S.loomA, { light: S.light, selected: S.selected, note: diagramNote(S.loomA, S.recordA), numbers: true, label, layer: "a" });
-  const over = S.recordB && S.loomB && S.loomB.counts.woven > 0
-    ? diagramSvg(S.loomB, { light: S.light, tint, prefix: "b-", layer: "b" })
-    : "";
-  holder.innerHTML = base + over;
-  renderLegend();
-  clipFlat();
-}
-
-function renderLegend() {
-  const legend = $("#legend");
-  const spokes = spokeNumbers(S.loomA);
-  const hasMend = !!(S.recordB && S.recordB.visitors.length);
-  legend.hidden = false;
-  legend.innerHTML = `<h3>Fig. 2. How to read it</h3><p class="aside">Each ring is one visitor, first at the centre. Each numbered spoke is one thing the site says it can do.</p><ol>${spokes.map((e) => `<li><b>${e.n}</b><span>${esc(e.label)}</span></li>`).join("")}</ol><dl><dt class="key-held"></dt><dd>held</dd><dt class="key-loose"></dt><dd>loose, not failed</dd><dt class="key-hole"></dt><dd>dropped stitch, tied off in red</dd>${hasMend ? `<dt class="key-mend"></dt><dd>repaired on the second run</dd>` : ""}</dl>`;
-}
-
-function clipFlat() {
-  const layer = document.querySelector('#flat svg[data-layer="b"]');
-  if (!layer) return;
-  const svgBox = layer.getBoundingClientRect();
-  const stageBox = $("#stage").getBoundingClientRect();
-  const px = Math.max(0, Math.min(svgBox.width, clipPx(svgBox, stageBox)));
-  layer.style.clipPath = `inset(0 ${svgBox.width - px}px 0 0)`;
-}
-
-function renderSheet() {
-  const sheet = $("#sheet");
-  const show = !!(S.recordB && S.recordB.visitors.length);
-  sheet.hidden = !show;
-  if (!show) {
-    cloth?.setSheet(null);
+  const holder = $("#fig2-svg");
+  if (!record) {
+    holder.innerHTML = "";
+    $("#table-wake").innerHTML = "";
     return;
   }
-  sheet.style.width = `${S.sheet * 100}%`;
-  sheet.dataset.side = S.sheet < 0.55 ? "out" : "in";
-  const grip = $("#sheet-handle");
-  grip.setAttribute("aria-valuenow", String(Math.round(S.sheet * 100)));
-  const complete = S.recordB.visitors.length === 20;
-  $("#sheet-label").textContent = complete ? compareLine(compareLooms(S.loomA, S.loomB)) : `second run, ${S.recordB.visitors.length} of 20`;
-  cloth?.setSheet(S.sheet);
-  clipFlat();
+  const chart = wakeChart(record.visitors, personas, S.target.capabilities);
+  const width = Math.max(300, Math.round(holder.getBoundingClientRect().width) || 880);
+  holder.innerHTML = figureTwoSvg({ chart, width, orientation: width < 520 ? "vertical" : "horizontal", runLabel: record === S.after ? "second pass" : "first pass" });
+  $("#table-wake").innerHTML = wakeTable(chart);
 }
 
-function renderPlate() {
-  const record = latestRecord();
-  const loom = latestLoom();
-  const figure = $("#plate-figure");
-  const done = record.visitors.length === 20 && record.networkHash;
-  if (!done) {
-    figure.innerHTML = "";
-    for (const id of ["#export-plate", "#export-report"]) $(id).disabled = true;
+function renderTables() {
+  $("#table-visitors").innerHTML = visitorsTable(currentSet().visitors);
+}
+
+function renderLabel() {
+  const id = S.pinned || S.hover;
+  const holder = $("#label");
+  if (!id) {
+    const done = currentSet().done.length;
+    holder.innerHTML = `<p class="label-empty">${done ? "Press a line to read what that visitor said and what the site did. Arrow keys step through the twenty, Enter pins one, Escape lets it go." : "Nothing has run yet."}</p>`;
     return;
   }
-  figure.innerHTML = plateSvg({ loom, record, meta: { seed: session.settings.seed, router: routerLabel() } });
-  for (const id of ["#export-plate", "#export-report"]) $(id).disabled = false;
-  $("#export-network").disabled = !session.patched;
-  const number = plateNumber(record.networkHash, record.finishedAt);
-  $("#plate-text").textContent = `Plate ${number}. A swatch is cut from the cloth when a run is finished. Its over and under pattern is computed from the sha-256 of the network file that was tested, ${record.networkHash.slice(0, 12)}, and from the pass and fail matrix, so anyone can recompute it from the patched file and check that it is the same.`;
+  const visitor = visitorById(id);
+  const after = S.after?.visitors.find((v) => v.id === id) || null;
+  const delta = visitorDelta(id, S.comparison);
+  const shown = S.comparison && after && S.pinned === id ? { ...visitor } : visitor;
+  const standing = S.comparison && after?.status === "fail" ? STILL_RED : "";
+  holder.innerHTML = labelHtml({ visitor: shown, obstacle: obstacleNote(S.target.brand, S.target.flaw), delta, standing });
+}
+
+function renderFootnotes() {
+  const holder = $("#footnotes");
+  if (!S.pinned) {
+    holder.innerHTML = `<p class="foot-empty">Nothing is pinned. A pinned visitor's trace is printed here, turn by turn.</p>`;
+    return;
+  }
+  holder.innerHTML = footnotesHtml(visitorById(S.pinned));
+}
+
+function renderHits() {
+  const list = $("#hits");
+  list.innerHTML = roster.map((entry) => {
+    const v = visitorById(entry.id);
+    const state = v.status === "fail" ? `came apart at turn ${v.separation}` : v.status === "pending" ? "not run" : "held";
+    return `<li><button type="button" data-id="${entry.id}" aria-label="Visitor ${entry.n}, ${esc(entry.personaLabel.toLowerCase())}, ${esc(entry.name)}, ${state}">${entry.n}</button></li>`;
+  }).join("");
+}
+
+function renderSource() {
+  $("#source-mark").textContent = sourceMark();
+}
+
+function renderLever() {
+  const lever = $("#lever");
+  const live = S.mode === "live";
+  const show = !!S.patch && !!S.before && S.before.visitors.length === 20;
+  lever.hidden = !(show || (live && S.before && S.before.visitors.length === 20 && !S.running));
+  $("#lever-rule").textContent = S.patch ? S.patch.append : "";
+  const ask = $("#ask-patcher");
+  ask.hidden = !!S.patch || !live;
+  $("#lever-track").hidden = !S.patch;
+  $("#lever .lever-edit").hidden = !S.patch;
+  $("#lever-rule").hidden = !S.patch;
+  if (S.patch && document.activeElement !== $("#lever-edit-text")) $("#lever-edit-text").value = S.patch.append;
+  $("#lever-result").innerHTML = S.comparison ? resultHtml() : "";
+}
+
+function resultHtml() {
+  const line = esc(S.comparison.line);
+  const standing = standingCaption(S.comparison);
+  return `${line}${standing ? ` <span class="still-red">${esc(standing)}</span>` : ""}`;
 }
 
 function renderButtons() {
-  const busy = S.running;
-  $("#start").disabled = busy;
-  $("#start").textContent = busy ? "Running" : S.loomA.counts.woven ? "Start over" : "Run the 20 visitors";
-  $("#again").disabled = busy || !S.patchAccepted || S.loomA.counts.woven < 20;
-  $("#export-network").disabled = !session.patched;
+  const complete = latestRecord() && latestRecord().visitors.length === 20;
+  for (const id of ["export-plate", "export-report"]) $(`#${id}`).disabled = !complete;
+  $("#export-network").disabled = !session?.patched;
 }
 
-function renderEntries() {
-  const entries = logEntries({ roster, recordA: S.recordA, recordB: S.recordB, loomA: S.loomA, loomB: S.loomB, patch: S.patch, mended: S.mended, router: routerLabel(), seed: session.settings.seed });
-  $("#entries").innerHTML = entriesHtml(entries, esc);
-}
-
-function layoutKeyOf(loom) {
-  return loom.strands.map((s) => s.capability).join("|");
-}
-
-function refresh() {
-  ensureRecordMeta(S.recordA, "before");
-  if (S.recordB) ensureRecordMeta(S.recordB, "after");
-  S.loomA = loomFor(S.recordA);
-  S.loomB = S.recordB ? loomFor(S.recordB) : null;
-  renderTags();
-  renderLedger();
-  glance();
-  renderPlate();
-  renderButtons();
-  renderSheet();
-  renderFlat();
-  renderEntries();
-  if (cloth) {
-    const key = layoutKeyOf(S.loomA);
-    if (key !== S.layoutKey) {
-      S.layoutKey = key;
-      cloth.setLoom(S.loomA, S.loomB, session.settings.seed);
-      if (reducedMotion) cloth.settleAll();
-    } else {
-      cloth.update(S.loomA, S.loomB);
-      if (reducedMotion) cloth.settleAll();
-    }
-    for (const [id, entry] of S.mended) {
-      const k = roster.findIndex((r) => r.id === id);
-      const hole = S.loomA.holes.find((h) => h.k === k);
-      if (hole && entry.holds) cloth.mend(hole.k, hole.i, true);
-    }
-  }
-  if (S.selected >= 0) renderStrip();
-  updateLeader();
-}
-
-function resetRun() {
-  S.token += 1;
-  S.recordA = { visitors: [] };
-  S.recordB = null;
-  S.patch = null;
-  S.patchAccepted = false;
-  S.proofOpen = false;
-  S.mended.clear();
-  S.seen = { before: new Set(), after: new Set() };
-  S.selected = -1;
-  S.pinned = false;
-  cloth?.setPull(null);
-  cloth?.resetWeaving();
-  cloth?.setLoom && S.loomA && cloth.setLoom(loomFor({ visitors: [] }), null, session.settings.seed);
-  S.layoutKey = "";
-  $("#strip").hidden = true;
-  $("#plate-text").textContent = "A swatch is cut from the cloth when a run is finished. Its over and under pattern is computed from the sha-256 of the network file that was tested and from the pass and fail matrix, so anyone can recompute it from the patched file and check that it is the same.";
-  document.body.dataset.phase = "idle";
-}
-
-function addVisitor(label, record) {
-  const target = label === "before" ? S.recordA : (S.recordB ||= { visitors: [] });
-  target.visitors = target.visitors.filter((v) => v.id !== record.id);
-  target.visitors.push(record);
-  target.visitors.sort((a, b) => a.id.localeCompare(b.id));
-  if (target.visitors.length === 20) {
-    const source = label === "before" ? (rehearsalMode() ? rehearsal.before : null) : (rehearsalMode() ? rehearsal.after : null);
-    if (source) {
-      target.networkHash = source.networkHash;
-      target.finishedAt = source.finishedAt;
-    }
-  }
-}
-
-function rehearsalMode() {
-  return S.mode === "rehearsal";
-}
-
-function finishNote() {
-  const loomA = S.loomA;
-  if (S.recordB && S.recordB.visitors.length === 20) {
-    const cmp = compareLooms(S.loomA, S.loomB);
-    return `Second run done: ${compareLine(cmp)}${cmp.stillFailing.length ? `, ${cmp.stillFailing.length} still open` : ""}. Drag the clear overlay across the first run.`;
-  }
-  const holes = loomA.counts.holes;
-  const prefix = rehearsalMode() ? "Rehearsal finished" : "Run finished";
-  return holes ? `${prefix}: ${holes} of ${loomA.counts.woven} visitors got through a hole. Hold a tag, or press a red tie, to read what happened.` : `${prefix}: 20 of 20 held and no red anywhere.`;
-}
-
-async function playRehearsal(label) {
-  const source = label === "before" ? rehearsal.before : rehearsal.after;
-  const token = S.token;
-  S.running = true;
-  document.body.dataset.phase = label === "before" ? "weaving" : "reweaving";
-  renderButtons();
-  const order = source.visitors.map((v) => v);
-  for (let n = 0; n < order.length; n++) {
-    if (token !== S.token) return;
-    if (!reducedMotion) await sleep(n === 0 ? 600 : 360 + ((n * 7) % 5) * 70);
-    if (token !== S.token) return;
-    addVisitor(label, order[n]);
-    if (!reducedMotion) {
-      refresh();
-      say(`${label === "before" ? "Running" : "Running again"}: visitor ${twoDigits(n + 1)} of 20, ${roster[roster.findIndex((r) => r.id === order[n].id)].name}.`);
-    }
-  }
-  if (reducedMotion) refresh();
-  S.running = false;
-  document.body.dataset.phase = label === "before" ? "woven" : "compared";
-  if (label === "after") await settleSheet();
-  refresh();
-  say(finishNote());
-}
-
-async function settleSheet() {
-  S.sheet = 1;
-  renderSheet();
-  if (reducedMotion) {
-    S.sheet = 0.46;
-    renderSheet();
-    return;
-  }
-  const from = 1;
-  const to = 0.46;
-  const steps = 36;
-  for (let i = 1; i <= steps; i++) {
-    const t = i / steps;
-    S.sheet = from + (to - from) * (1 - Math.pow(1 - t, 3));
-    renderSheet();
-    await sleep(16);
-  }
-}
-
-async function runLive(label) {
-  S.running = true;
-  document.body.dataset.phase = label === "before" ? "weaving" : "reweaving";
-  renderButtons();
-  say(label === "before" ? "Running the twenty on your model. Each ring appears when its visitor has been judged." : "Running the same twenty again on the patched copy.");
-  try {
-    syncSettings();
-    if (label === "before") await session.runCrowd("before");
-    else {
-      S.sheet = 1;
-      await session.applyPatchAndRerun();
-    }
-    S.running = false;
-    document.body.dataset.phase = label === "before" ? "woven" : "compared";
-    syncFromSession(label);
-    if (label === "after") await settleSheet();
-    refresh();
-    say(finishNote());
-  } catch (error) {
-    S.running = false;
-    refresh();
-    say(String(error?.message || error), true);
-  }
-}
-
-function syncFromSession(label) {
-  const run = session.run(label);
-  if (!run) return;
-  const records = run.evaluated.map(visitorRecord);
-  for (const record of records) addVisitor(label, record);
-  const target = label === "before" ? S.recordA : S.recordB;
-  target.networkHash = run.networkHash;
-  target.finishedAt = run.finishedAt.slice(0, 10);
-}
-
-async function onStart() {
-  if (S.running) return;
-  const settings = syncSettings();
-  S.mode = settings.apiKey ? "live" : "rehearsal";
-  if (!session.target?.conforms) {
-    say("Load a conforming target first. The notebook says what is wrong with this one.", true);
-    return;
-  }
-  if (rehearsalMode() && !S.targetIsDemo) {
-    say("The no-key rehearsal exists only for the Tidewhistle guesthouse. Enter a key to test another site.", true);
-    return;
-  }
-  resetRun();
-  refresh();
-  renderRouter();
-  if (rehearsalMode()) await playRehearsal("before");
-  else await runLive("before");
-}
-
-async function onAgain() {
-  if (S.running || !S.patchAccepted) return;
-  S.recordB = { visitors: [] };
-  S.seen.after.clear();
-  S.sheet = 1;
-  refresh();
-  if (rehearsalMode()) await playRehearsal("after");
-  else await runLive("after");
-}
-
-function holeForRing(k) {
-  return S.loomA.holes.find((h) => h.k === k) || null;
-}
-
-function renderStrip() {
-  const strip = $("#strip");
-  if (S.selected < 0) {
-    strip.hidden = true;
-    return;
-  }
+async function renderSwatch() {
   const record = latestRecord();
-  const v = record.visitors.find((x) => x.id === roster[S.selected].id);
-  if (!v) {
-    strip.hidden = false;
-    strip.innerHTML = `<header><p class="plate-no">Visitor ${twoDigits(S.selected + 1)}</p><h3>${esc(roster[S.selected].name)}</h3><p class="kind">${esc(roster[S.selected].phrase)}</p></header><p class="aside">${esc(roster[S.selected].behaviour)} This visitor has not run yet.</p>`;
+  const holder = $("#swatch");
+  if (!record || record.visitors.length < 20) {
+    holder.innerHTML = "";
+    $("#swatch-hash").textContent = "";
     return;
   }
-  const n = S.selected + 1;
-  const failingA = S.recordA.visitors.find((x) => x.id === v.id)?.status === "fail";
-  let actions = "";
-  let proof = "";
-  if (failingA && !S.recordB) {
-    if (S.proofOpen && S.patch) {
-      proof = proofHtml(S.patch);
-      actions = `<div class="strip-actions"><button type="button" class="btn primary" data-act="accept">Accept the patch, re-run this visitor</button><button type="button" class="btn quiet" data-act="close-proof">Not now</button></div>`;
-    } else if (S.mended.has(v.id)) {
-      actions = "";
-    } else {
-      actions = `<div class="strip-actions"><button type="button" class="btn" data-act="open-proof">Open the proof correction</button></div>`;
-    }
+  const job = ++hashJob;
+  const hash = await reportHash({ ...record, seed: S.seed });
+  if (job !== hashJob) return;
+  S.swatchHash = hash;
+  holder.innerHTML = swatchSvg(hash, 10);
+  $("#swatch-hash").textContent = `report sha-256 ${hash}`;
+}
+
+function refresh({ figures = true } = {}) {
+  derive();
+  renderSource();
+  renderHits();
+  renderLabel();
+  renderFootnotes();
+  renderTables();
+  renderLever();
+  renderButtons();
+  if (figures) {
+    renderFig1Svg();
+    renderFig2();
   }
-  const mended = S.mended.get(v.id);
-  const mendNote = mended ? `<p class="aside">${esc(mended.holds ? `Run again on the patched copy: this visitor now holds. ${mended.sentence}` : `Run again on the patched copy and it still fails. The red thread stays. ${mended.sentence}`)}</p>` : "";
-  strip.hidden = false;
-  strip.innerHTML = `${traceHtml({ roster, v, n })}${proof}${mendNote}${actions}`;
+  renderSwatch();
+  syncScene();
 }
 
-async function openProof() {
-  try {
-    if (!S.patch) {
-      if (rehearsalMode()) {
-        S.patch = { ...rehearsal.patch };
-      } else {
-        const outcome = await session.proposePatch();
-        if (outcome.error) {
-          say(outcome.error, true);
-          return;
-        }
-        S.patch = { ...outcome.patch, proof: proofLines(session.patched.diff, 0) };
-      }
-    }
-    S.proofOpen = true;
-    renderStrip();
-    const strip = $("#strip");
-    strip.scrollTop = strip.scrollHeight;
-  } catch (error) {
-    say(String(error?.message || error), true);
-  }
+function syncScene() {
+  if (!scene) return;
+  scene.setData({ body: D.body, before: D.before, after: D.after, orientation: orientation() });
+  scene.setSelection(S.pinned || S.hover, !!S.pinned);
 }
 
-async function acceptProof() {
-  const id = roster[S.selected].id;
-  const k = S.selected;
-  try {
-    if (rehearsalMode()) {
-      if (!session.patched) {
-        session.patch = { agent: S.patch.agent, rationale: S.patch.rationale, append: S.patch.append };
-        session.preview();
-      }
-      const after = rehearsal.after.visitors.find((v) => v.id === id);
-      S.mended.set(id, { holds: after.status !== "fail", sentence: sentenceFor(after, k + 1) });
-    } else {
-      say("Running this one visitor again on the patched copy.");
-      const record = await mendVisitor(session, id);
-      S.mended.set(id, { holds: record.status !== "fail", sentence: sentenceFor(record, k + 1) });
-    }
-    S.patchAccepted = true;
-    S.proofOpen = false;
-    const hole = holeForRing(k);
-    if (hole && S.mended.get(id).holds) cloth?.mend(hole.k, hole.i, true);
-    renderStrip();
-    renderButtons();
-    say(S.mended.get(id).holds ? `Visitor ${twoDigits(k + 1)} re-run on the patch and it holds. The patch applies to the whole agent. Run again to put all twenty through it.` : `Visitor ${twoDigits(k + 1)} still fails on the patched copy. I would rather show you the one that is still red.`, !S.mended.get(id).holds);
-  } catch (error) {
-    say(String(error?.message || error), true);
-  }
-}
-
-function updateLeader() {
-  const svg = $("#leader");
-  const strip = $("#strip");
-  const clear = () => { svg.innerHTML = ""; };
-  if (!cloth || S.selected < 0 || strip.hidden || innerWidth <= 900) return clear();
-  const hole = holeForRing(S.selected);
-  const i = hole ? hole.i : Math.floor(S.loomA.strands.length / 2);
-  const point = cloth.project(S.selected, i);
-  if (!point) return clear();
-  const stage = $("#stage").getBoundingClientRect();
-  const box = strip.getBoundingClientRect();
-  const sx = box.right - stage.left;
-  const sy = box.top - stage.top + 54;
-  const inside = point.x < sx + 14 || point.x > stage.width - 4 || point.y < 0 || point.y > stage.height - 120;
-  if (inside) return clear();
-  const mx = sx + (point.x - sx) * 0.55;
-  const my = Math.min(sy, point.y) - 26;
-  svg.innerHTML = `<path d="M${sx.toFixed(1)} ${sy.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${(point.x - 9).toFixed(1)} ${point.y.toFixed(1)}"/><circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="9"/>`;
-}
-
-function pullRing(k) {
-  S.selected = k;
-  cloth?.setPull(k);
-  renderStrip();
-  updateLeader();
-  museum(k);
-  renderTags();
-  if (document.body.dataset.view === "diagram") renderFlat();
-}
-
-function releaseRing() {
+function setHover(id) {
   if (S.pinned) return;
-  cloth?.setPull(null);
-  S.selected = -1;
-  $("#strip").hidden = true;
-  updateLeader();
-  renderTags();
-  if (document.body.dataset.view === "diagram") renderFlat();
+  if (S.hover === id) return;
+  S.hover = id;
+  $("#chamber").dataset.hover = String(!!id);
+  renderLabel();
+  if (scene) scene.setSelection(id, false);
+  else renderFig1Svg();
 }
 
-function togglePin(k) {
-  if (S.pinned && S.selected === k) {
-    S.pinned = false;
-    releaseRing();
-    return;
-  }
-  S.pinned = true;
-  pullRing(k);
+function pin(id) {
+  if (!id) return;
+  const was = S.pinned;
+  S.pinned = was === id ? "" : id;
+  S.hover = S.pinned;
+  renderLabel();
+  renderFootnotes();
+  if (scene) scene.setSelection(S.pinned || "", !!S.pinned);
+  else renderFig1Svg();
 }
 
-function bindPress(element, getK) {
-  let timer = 0;
-  let held = false;
-  element.addEventListener("pointerdown", (event) => {
-    if (event.button > 0) return;
-    held = false;
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      held = true;
-      S.holding = true;
-      pullRing(getK());
-    }, 240);
+function release() {
+  if (!S.pinned && !S.hover) return;
+  S.pinned = "";
+  S.hover = "";
+  renderLabel();
+  renderFootnotes();
+  if (scene) scene.setSelection("", false);
+  else renderFig1Svg();
+}
+
+function pickAt(clientX, clientY) {
+  const box = $("#chamber").getBoundingClientRect();
+  const x = clientX - box.left;
+  const y = clientY - box.top;
+  if (scene) return scene.pick(x, y);
+  const project = figureOneLayout(orientation(), Math.round(box.width), Math.round(box.height));
+  return pickSvg(currentSet().lines, project, x, y);
+}
+
+function wireChamber() {
+  const chamber = $("#chamber");
+  chamber.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "touch") return;
+    setHover(pickAt(event.clientX, event.clientY));
   });
-  const end = () => {
-    clearTimeout(timer);
-    if (held) {
-      held = false;
-      S.holding = false;
-      releaseRing();
-    }
-  };
-  element.addEventListener("pointerup", (event) => {
-    const wasHeld = held;
-    clearTimeout(timer);
-    if (wasHeld) {
-      held = false;
-      S.holding = false;
-      releaseRing();
-    } else if (event.pointerType !== undefined) {
-      togglePin(getK());
-    }
-    element._skipClick = true;
+  chamber.addEventListener("pointerleave", () => setHover(""));
+  chamber.addEventListener("click", (event) => {
+    const id = pickAt(event.clientX, event.clientY);
+    if (id) pin(id);
+    else release();
   });
-  element.addEventListener("pointercancel", end);
-  element.addEventListener("pointerleave", () => { if (held) end(); });
-  element.addEventListener("click", (event) => {
-    if (element._skipClick) {
-      element._skipClick = false;
-      return;
-    }
-    if (event.detail === 0) togglePin(getK());
+  const hits = $("#hits");
+  hits.addEventListener("focusin", (event) => {
+    const id = event.target.dataset?.id;
+    if (id) setHover(id);
   });
-  element.addEventListener("contextmenu", (event) => event.preventDefault());
-}
-
-function onTagKey(event) {
-  const tags = [...document.querySelectorAll("#tags .tag")];
-  const current = tags.indexOf(document.activeElement);
-  if (current < 0) return;
-  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
-  if (step === undefined) return;
-  event.preventDefault();
-  const next = tags[(current + step + tags.length) % tags.length];
-  for (const t of tags) t.tabIndex = t === next ? 0 : -1;
-  next.focus();
-}
-
-function onKeys(event) {
-  if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
-  if (event.key === "l" || event.key === "L") {
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
-    toggleLight();
-  } else if (event.key === "Escape") {
-    if (S.selected >= 0) {
-      S.pinned = false;
-      releaseRing();
-    }
-  }
-}
-
-function toggleLight() {
-  S.light = !S.light;
-  document.body.dataset.light = S.light ? "on" : "off";
-  $("#light").setAttribute("aria-pressed", String(S.light));
-  cloth?.setLight(S.light);
-  renderFlat();
-}
-
-async function setView(view) {
-  S.view = view;
-  document.body.dataset.view = view;
-  $("#view").setAttribute("aria-pressed", String(view === "diagram"));
-  $("#view").textContent = view === "diagram" ? "Cloth" : "Flat diagram";
-  if (view === "cloth") await ensureCloth();
-  renderFlat();
-  fit();
-}
-
-async function ensureCloth() {
-  if (cloth || clothFailed) return;
-  try {
-    const { createCloth, webglAvailable } = await import("./weave/scene.js");
-    if (!webglAvailable()) throw new Error("no WebGL");
-    cloth = createCloth($("#cloth"), { reducedMotion, onFrame: updateLeader });
-    S.layoutKey = "";
-    fit();
-    refresh();
-    cloth.setLight(S.light);
-    wireClothPointer();
-  } catch (error) {
-    clothFailed = true;
-    cloth = null;
-    document.body.dataset.view = "diagram";
-    S.view = "diagram";
-    $("#view").hidden = true;
-    console.warn("The cloth could not start, the flat diagram is shown instead.", error);
-  }
-}
-
-function fit() {
-  const stage = $("#stage");
-  const rect = stage.getBoundingClientRect();
-  const mobile = innerWidth <= 900;
-  const dpr = Number(params.get("dpr")) || window.devicePixelRatio || 1;
-  cloth?.resize(Math.round(rect.width), Math.round(rect.height), mobile, dpr);
-  clipFlat();
-}
-
-function wireClothPointer() {
-  const canvas = $("#cloth");
-  const stage = $("#stage");
-  let holdTimer = 0;
-  let held = false;
-  let downAt = null;
-  stage.addEventListener("pointermove", (event) => {
-    const rect = stage.getBoundingClientRect();
-    cloth?.setPointer(((event.clientX - rect.left) / rect.width) * 2 - 1, ((event.clientY - rect.top) / rect.height) * 2 - 1);
-    if (event.target === canvas) {
-      const hit = cloth?.pick(event.clientX, event.clientY);
-      canvas.style.cursor = hit ? "grab" : "default";
-      if (hit) museum(hit.k);
-    }
-  });
-  canvas.addEventListener("pointerdown", (event) => {
-    const hit = cloth?.pick(event.clientX, event.clientY);
-    if (!hit) return;
-    downAt = hit.k;
-    held = false;
-    clearTimeout(holdTimer);
-    holdTimer = setTimeout(() => {
-      held = true;
-      S.holding = true;
-      pullRing(hit.k);
-    }, 240);
-  });
-  const up = () => {
-    clearTimeout(holdTimer);
-    if (downAt === null) return;
-    const k = downAt;
-    downAt = null;
-    if (held) {
-      held = false;
-      S.holding = false;
-      releaseRing();
-    } else togglePin(k);
-  };
-  canvas.addEventListener("pointerup", up);
-  canvas.addEventListener("pointercancel", () => { clearTimeout(holdTimer); downAt = null; held = false; S.holding = false; });
-}
-
-function wireSheet() {
-  const grip = $("#sheet-handle");
-  const stage = $("#stage");
-  let dragging = false;
-  const move = (clientX) => {
-    const rect = stage.getBoundingClientRect();
-    S.sheet = Math.min(1, Math.max(0.04, (clientX - rect.left) / rect.width));
-    renderSheet();
-  };
-  grip.addEventListener("pointerdown", (event) => {
-    dragging = true;
-    grip.setPointerCapture(event.pointerId);
-    move(event.clientX);
-  });
-  grip.addEventListener("pointermove", (event) => { if (dragging) move(event.clientX); });
-  grip.addEventListener("pointerup", () => { dragging = false; });
-  grip.addEventListener("pointercancel", () => { dragging = false; });
-  grip.addEventListener("keydown", (event) => {
-    const step = event.shiftKey ? 0.1 : 0.03;
-    if (event.key === "ArrowLeft" || event.key === "ArrowDown") S.sheet = Math.max(0.04, S.sheet - step);
-    else if (event.key === "ArrowRight" || event.key === "ArrowUp") S.sheet = Math.min(1, S.sheet + step);
-    else if (event.key === "Home") S.sheet = 0.04;
-    else if (event.key === "End") S.sheet = 1;
+  hits.addEventListener("keydown", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    const buttons = [...hits.querySelectorAll("button")];
+    const at = buttons.indexOf(button);
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") buttons[(at + 1) % buttons.length].focus();
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") buttons[(at + buttons.length - 1) % buttons.length].focus();
+    else if (event.key === "Escape") release();
     else return;
     event.preventDefault();
-    renderSheet();
+  });
+  hits.addEventListener("click", (event) => {
+    const id = event.target.closest("button")?.dataset.id;
+    if (id) pin(id);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && openDrawer) closeDrawer();
+    else if (event.key === "Escape" && !event.defaultPrevented) release();
+  });
+}
+
+let openDrawer = null;
+
+function showDrawer(id) {
+  closeDrawer(false);
+  lastFocus = document.activeElement;
+  openDrawer = $(`#${id}`);
+  openDrawer.hidden = false;
+  $("#scrim").hidden = false;
+  openDrawer.querySelector(".close").focus();
+}
+
+function closeDrawer(restore = true) {
+  if (!openDrawer) return;
+  openDrawer.hidden = true;
+  $("#scrim").hidden = true;
+  openDrawer = null;
+  if (restore && lastFocus) lastFocus.focus();
+}
+
+function trapFocus(event) {
+  if (event.key !== "Tab" || !openDrawer) return;
+  const focusable = [...openDrawer.querySelectorAll("a[href], button:not([disabled]), input, textarea, select, summary, [tabindex]:not([tabindex='-1'])")].filter((el) => el.offsetParent !== null);
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    last.focus();
+    event.preventDefault();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    first.focus();
+    event.preventDefault();
+  }
+}
+
+function wireDrawers() {
+  $("#open-specimen").addEventListener("click", () => showDrawer("drawer-specimen"));
+  $("#open-marginalia").addEventListener("click", () => showDrawer("drawer-marginalia"));
+  $("#scrim").addEventListener("click", () => closeDrawer());
+  for (const button of document.querySelectorAll("[data-close]")) button.addEventListener("click", () => closeDrawer());
+  document.addEventListener("keydown", trapFocus);
+}
+
+function wireLever() {
+  const track = $("#lever-track");
+  const handle = $("#lever-handle");
+  let dragging = false;
+  let startX = 0;
+  let startLeft = 0;
+  const travel = () => track.clientWidth - handle.offsetWidth;
+  const setValue = (fraction) => {
+    const v = Math.min(1, Math.max(0, fraction));
+    handle.style.left = `${v * travel()}px`;
+    handle.setAttribute("aria-valuenow", String(Math.round(v * 100)));
+    return v;
+  };
+  const fire = async () => {
+    setValue(1);
+    await pullLever();
+    setValue(0);
+  };
+  handle.addEventListener("pointerdown", (event) => {
+    dragging = true;
+    startX = event.clientX;
+    startLeft = handle.offsetLeft;
+    handle.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  });
+  handle.addEventListener("pointermove", (event) => {
+    if (!dragging) return;
+    setValue((startLeft + event.clientX - startX) / travel());
+  });
+  const end = (event) => {
+    if (!dragging) return;
+    dragging = false;
+    const value = Number(handle.getAttribute("aria-valuenow")) / 100;
+    if (value >= 0.88) fire();
+    else setValue(0);
+  };
+  handle.addEventListener("pointerup", end);
+  handle.addEventListener("pointercancel", end);
+  handle.addEventListener("keydown", (event) => {
+    const now = Number(handle.getAttribute("aria-valuenow")) / 100;
+    if (event.key === "ArrowRight") setValue(now + 0.1);
+    else if (event.key === "ArrowLeft") setValue(now - 0.1);
+    else if (event.key === "End" || event.key === "Enter" || event.key === " ") fire();
+    else if (event.key === "Home" || event.key === "Escape") setValue(0);
+    else return;
+    event.preventDefault();
+  });
+}
+
+async function pullLever() {
+  if (S.running || !S.patch || !S.before) return;
+  S.running = true;
+  document.body.dataset.phase = "second";
+  try {
+    if (S.mode === "recorded") {
+      S.after = JSON.parse(JSON.stringify(S.source.after));
+      S.after.seed = S.seed;
+      finishSecondPass();
+    } else {
+      syncSettings();
+      const edited = $("#lever-edit-text").value.trim();
+      if (edited && edited !== session.patch.append) session.editPatch(edited);
+      say("Running the same twenty again with the edit.");
+      await session.applyPatchAndRerun();
+      S.after = recordFromSession("after");
+      finishSecondPass();
+      renderSpend();
+    }
+  } catch (error) {
+    say(String(error?.message || error), true);
+  } finally {
+    S.running = false;
+  }
+}
+
+function finishSecondPass() {
+  S.comparison = compareRecords(S.before, S.after);
+  document.body.dataset.phase = "compared";
+  refresh();
+  if (scene) scene.playGhost();
+  say(`Second pass, the same twenty visitors with the same opening messages. Source: ${sourceMark()}. ${S.comparison.line}${standingCaption(S.comparison) ? ` ${STILL_RED}` : ""}`);
+}
+
+function recordFromSession(label) {
+  const run = session.run(label);
+  const visitors = run.evaluated.map(visitorRecord);
+  return { label, seed: S.seed, networkHash: run.networkHash, finishedAt: dateOnly(run.finishedAt), visitors, counts: countShown(visitors), costUsd: Number(run.tokens.costUsd.toFixed(4)) };
+}
+
+function loadRecorded(source = recorded) {
+  S.mode = "recorded";
+  S.source = source;
+  S.router = source.router.kind === "scripted" ? { kind: "scripted", label: "scripted" } : { kind: "model", label: source.router.label };
+  S.before = JSON.parse(JSON.stringify(source.before));
+  S.before.seed = source.seed;
+  S.after = null;
+  S.comparison = null;
+  S.patch = { agent: source.patch.agent, rationale: source.patch.rationale, append: source.patch.append, proof: source.patch.proof || [] };
+  S.pinned = "";
+  S.hover = "";
+  S.seed = source.seed;
+  document.body.dataset.phase = "first";
+  refresh();
+  if (scene) scene.play();
+  if (source.router.kind === "scripted") say(`Recorded run of the Tidewhistle copy, replaying. Source: ${sourceMark()}. It was made by a script, not a model, so it shows how the page works and says nothing about any model.`);
+  else say(`Recorded run on ${sourceMark()}, a small model on this machine. Most of the red here is the local server's 4096-token limit, not the agent: read the footnote of any line before you trust it.`);
+}
+
+async function onSend() {
+  if (S.running) return;
+  const settings = syncSettings();
+  closeDrawer(false);
+  if (!settings.apiKey) {
+    if (!S.target.isDemo) {
+      say("Without a key the tunnel can only replay the recorded run of the Tidewhistle copy. Add a key in Load a specimen to test another site.", true);
+      return;
+    }
+    loadRecorded();
+    return;
+  }
+  if (!session.target?.conforms) {
+    say("Load a conforming specimen first.", true);
+    return;
+  }
+  S.mode = "live";
+  S.running = true;
+  S.router = { kind: "model", label: settings.model };
+  S.before = { label: "before", seed: S.seed, visitors: [], networkHash: "", finishedAt: "" };
+  S.after = null;
+  S.comparison = null;
+  S.patch = null;
+  S.pinned = "";
+  S.hover = "";
+  document.body.dataset.phase = "first";
+  refresh();
+  say("Running the twenty on your model. Each line is drawn when its visitor has been judged.");
+  try {
+    await session.runCrowd("before");
+    S.before = recordFromSession("before");
+    S.running = false;
+    refresh();
+    if (scene) scene.play();
+    say(`Run finished. Source: ${sourceMark()}. ${S.before.counts.fail} of 20 came apart.`);
+  } catch (error) {
+    S.running = false;
+    say(String(error?.message || error), true);
+  }
+  renderSpend();
+}
+
+async function onAskPatcher() {
+  if (S.running || S.mode !== "live") return;
+  S.running = true;
+  say("Asking the Patcher for the smallest edit.");
+  try {
+    syncSettings();
+    const outcome = await session.proposePatch();
+    if (outcome.error) {
+      say(`The Patcher gave nothing usable: ${outcome.error}`, true);
+    } else {
+      S.patch = { agent: session.patch.agent, rationale: session.patch.rationale, append: session.patch.append, proof: proofLines(session.patched.diff, 0) };
+      say("An edit is ready. Rewrite it if you like, then pull the lever.");
+    }
+  } catch (error) {
+    say(String(error?.message || error), true);
+  }
+  S.running = false;
+  renderLever();
+  renderSpend();
+  renderButtons();
+}
+
+function wireSession() {
+  session.addEventListener("visitor-done", (event) => {
+    const { label, item } = event.detail;
+    if (S.mode !== "live") {
+      S.mode = "live";
+      S.router = { kind: "model", label: session.settings.model };
+      if (label === "before") S.before = { label, seed: S.seed, visitors: [], networkHash: "", finishedAt: "" };
+    }
+    const target = label === "before" ? S.before : S.after || (S.after = { label, seed: S.seed, visitors: [], networkHash: "", finishedAt: "" });
+    if (!target) return;
+    target.visitors = [...target.visitors.filter((v) => v.id !== item.visitor.id), visitorRecord(item)];
+    refresh();
+    renderSpend();
+  });
+  session.addEventListener("state", () => {
+    renderSpend();
+    renderButtons();
+  });
+}
+
+function wireSettings() {
+  $("#start").addEventListener("click", onSend);
+  $("#ask-patcher").addEventListener("click", onAskPatcher);
+  $("#replay-scripted").addEventListener("click", () => {
+    closeDrawer(false);
+    loadRecorded(recorded);
+  });
+  $("#replay-model").addEventListener("click", () => {
+    closeDrawer(false);
+    loadRecorded(recordedModel);
+  });
+  $("#settings").addEventListener("input", () => {
+    syncSettings();
+    renderRouterLine();
+  });
+  $("#settings").addEventListener("submit", (event) => event.preventDefault());
+  $("#f-cap").addEventListener("blur", (event) => {
+    event.target.value = parseMoney(event.target.value, 1).toFixed(3);
+    syncSettings();
+  });
+  $("#f-target").addEventListener("change", (event) => {
+    const value = event.target.value.trim();
+    if (value) loadTarget(value);
   });
 }
 
 async function loadTarget(url) {
-  $("#target-note").textContent = "Loading.";
+  $("#target-note").textContent = "Loading the specimen.";
   try {
     const target = await session.loadTarget(url);
-    S.targetIsDemo = new URL(url, location.href).href === new URL(DEMO_PATH, location.href).href;
     if (!target.conforms) {
       $("#target-note").textContent = `Not a conforming open agentic website: ${target.problems.join(" ")}`;
       return;
     }
-    const count = target.summary.actions.length;
-    $("#target-note").textContent = S.targetIsDemo
-      ? `Conforms. The Tidewhistle guesthouse with one rule taken out, ${count} site actions. The rehearsal uses it.`
-      : `Conforms. ${target.summary.brand}, ${count} site actions.`;
-    resetRun();
-    refresh();
+    const demo = isDemo(url, location.href);
+    S.target = { brand: target.summary.brand, capabilities: target.double.catalog.map((a) => a.name), manifestPath: demo ? DEMO_PATH : url, flaw: demo ? flawOf(DEMO_PATH) : "", isDemo: demo };
+    $("#target-note").textContent = demo ? `Conforms. ${S.target.capabilities.length} site actions. The Tidewhistle copy with one rule taken out.` : `Conforms. ${plain(target.summary.brand)}, ${S.target.capabilities.length} site actions.`;
+    if (!demo) {
+      S.before = null;
+      S.after = null;
+      S.patch = null;
+      S.comparison = null;
+      refresh();
+      say("Specimen loaded. Press Send the twenty in Load a specimen to run it on your key.");
+    }
   } catch (error) {
-    $("#target-note").textContent = String(error?.message || error);
+    $("#target-note").textContent = plain(error?.message || error);
   }
 }
 
-function exportPlate() {
-  const record = latestRecord();
-  const loom = latestLoom();
-  const number = plateNumber(record.networkHash, record.finishedAt);
-  download(`trama-plate-${number}.svg`, plateSvg({ loom, record, meta: { seed: session.settings.seed, router: routerLabel() } }), "image/svg+xml");
-}
-
-function reportObject() {
-  const done = (record) => record && record.visitors.length === 20 ? record : null;
-  const before = done(S.recordA);
-  const after = done(S.recordB);
-  return buildTramaReport({
-    meta: { router: routerLabel(), seed: session.settings.seed, target: { manifest: session.target?.manifestUrl, brand: session.target?.summary?.brand } },
-    before,
-    after,
-    patch: S.patch,
-    comparison: before && after ? compareLooms(S.loomA, S.loomB) : null,
-    loomBefore: S.loomA,
-    loomAfter: S.loomB,
+function plateReport() {
+  return buildPlateReport({
+    router: sourceMark(),
+    seed: S.seed,
+    target: { manifest: session.target?.manifestUrl || S.target.manifestPath, brand: S.target.brand },
+    before: S.before,
+    after: S.after,
+    patch: S.patch && { agent: S.patch.agent, rationale: S.patch.rationale, append: S.patch.append },
+    comparison: S.comparison,
+    reportHash: S.swatchHash,
+    spend: session.meter.snapshot(),
   });
 }
 
+function exportPlate() {
+  const set = D.after || D.before;
+  const record = latestRecord();
+  const chart = wakeChart(record.visitors, personas, S.target.capabilities);
+  const svg = plateSvgDocument({ body: D.body, before: D.before, after: D.after, chart, mark: sourceMark(), hash: S.swatchHash, record, runLabel: record === S.after ? "second pass" : "first pass", figureOne: figureOneSvg, figureTwo: figureTwoSvg, badge: badgeSvg, set });
+  download(`smoke-plate-${plain(S.swatchHash).slice(0, 8)}.svg`, svg, "image/svg+xml");
+}
+
 function exportReport() {
-  download("trama-report.json", JSON.stringify(reportObject(), null, 2) + "\n", "application/json");
+  download("smoke-plate-report.json", JSON.stringify(plateReport(), null, 2) + "\n", "application/json");
 }
 
 function exportNetwork() {
@@ -868,99 +699,81 @@ function exportNetwork() {
 
 function exportEverything() {
   const exported = [];
-  if (latestRecord().visitors.length === 20) {
+  const record = latestRecord();
+  if (record && record.visitors.length === 20) {
     exportPlate();
     exportReport();
-    exported.push("trama plate (SVG)", "trama-report.json");
+    exported.push("smoke plate (SVG)", "smoke-plate-report.json");
   }
   if (session.patched) {
     exportNetwork();
     exported.push(`${session.target.entry.name}.patched.network.json`);
   }
-  return { exported, plate: latestRecord().networkHash ? plateNumber(latestRecord().networkHash, latestRecord().finishedAt) : "" };
+  return { exported, plate: plain(S.swatchHash).slice(0, 12) };
 }
 
-function wireSession() {
-  session.addEventListener("visitor-start", (event) => {
-    const { label, visitor } = event.detail;
-    if (S.seen[label].has(visitor.id)) {
-      if (label === "before") resetRun();
-      else S.recordB = null;
-      S.seen = { before: new Set(), after: new Set() };
-    }
-    S.seen[label].add(visitor.id);
-    if (!S.running) {
-      S.mode = "live";
-      S.running = true;
-      document.body.dataset.phase = label === "before" ? "weaving" : "reweaving";
-      if (label === "after") {
-        S.recordB = { visitors: [] };
-        S.sheet = 1;
-      }
-      renderButtons();
-    }
+function wireShutter() {
+  const range = $("#shutter");
+  range.addEventListener("input", () => {
+    if (scene) scene.setProgress(Number(range.value) / 1000);
   });
-  session.addEventListener("visitor-done", (event) => {
-    const { label, item } = event.detail;
-    addVisitor(label, visitorRecord(item));
-    refresh();
-    renderSpend();
-    const done = (label === "before" ? S.recordA : S.recordB).visitors.length;
-    if (!S.conductorRun && done === 20) {}
-  });
-  session.addEventListener("state", () => {
-    renderSpend();
-    if (session.patch && session.patched && !S.patch) S.patch = { agent: session.patch.agent, rationale: session.patch.rationale, append: session.patch.append, proof: proofLines(session.patched.diff, 0) };
-    renderButtons();
+  range.addEventListener("change", () => {
+    if (!scene || Number(range.value) >= 1000) return;
+    keepFrame();
   });
 }
 
-function wireUi() {
-  $("#start").addEventListener("click", onStart);
-  $("#again").addEventListener("click", onAgain);
-  $("#light").addEventListener("click", toggleLight);
-  $("#view").addEventListener("click", () => setView(S.view === "cloth" ? "diagram" : "cloth"));
+function keepFrame() {
+  const url = scene.snapshot();
+  if (!url) return;
+  S.kept = [...S.kept.slice(-5), { url, at: Number($("#shutter").value) / 1000 }];
+  $("#kept").hidden = false;
+  $("#kept-list").innerHTML = S.kept.map((k, i) => `<figure><img src="${k.url}" alt="Frame of the run kept as plate ${i + 1}, at ${Math.round(k.at * 100)} percent"><figcaption>Plate 1.${i + 1} · ${Math.round(k.at * 100)}%</figcaption></figure>`).join("");
+}
+
+function wireExports() {
   $("#export-plate").addEventListener("click", exportPlate);
   $("#export-report").addEventListener("click", exportReport);
   $("#export-network").addEventListener("click", exportNetwork);
-  document.addEventListener("keydown", onKeys);
-  $("#strip").addEventListener("click", (event) => {
-    const act = event.target.closest("[data-act]")?.dataset.act;
-    if (act === "open-proof") openProof();
-    else if (act === "accept") acceptProof();
-    else if (act === "close-proof") {
-      S.proofOpen = false;
-      renderStrip();
+  $("#toggle-render").addEventListener("click", () => setRender(document.body.dataset.render === "gl" ? "svg" : "gl"));
+}
+
+function webglAvailable() {
+  try {
+    const probe = document.createElement("canvas");
+    return !!(probe.getContext("webgl2") || probe.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
+async function setRender(mode) {
+  if (mode === "gl") {
+    const firstScene = !scene;
+    if (!scene) {
+      try {
+        const { createScene } = await import("./plate/scene.js");
+        scene = await createScene($("#gl"), { onFrameRate: (fps) => (document.body.dataset.fps = String(Math.round(fps))) });
+      } catch (error) {
+        console.error("The tunnel scene could not start", error);
+        scene = null;
+        document.body.dataset.render = "svg";
+        $("#toggle-render").textContent = "Tunnel in 3D";
+        return;
+      }
     }
-  });
-  $("#settings").addEventListener("input", () => {
-    syncSettings();
-    renderRouter();
-  });
-  $("#settings").addEventListener("submit", (event) => event.preventDefault());
-  $("#f-target").addEventListener("change", (event) => {
-    const value = event.target.value.trim();
-    if (value) loadTarget(value);
-  });
-  const notebook = $("#notebook");
-  $("#notebook-toggle").addEventListener("click", () => {
-    const open = notebook.dataset.open !== "true";
-    notebook.dataset.open = String(open);
-    $("#notebook-toggle").setAttribute("aria-expanded", String(open));
-  });
-  const logbook = $("#logbook");
-  const setLogbook = (open) => {
-    logbook.hidden = !open;
-    $("#logbook-toggle").setAttribute("aria-expanded", String(open));
-    if (open) $("#logbook-close").focus();
-    else $("#logbook-toggle").focus();
-  };
-  $("#logbook-toggle").addEventListener("click", () => setLogbook(logbook.hidden));
-  $("#logbook-close").addEventListener("click", () => setLogbook(false));
-  logbook.addEventListener("keydown", (event) => { if (event.key === "Escape") setLogbook(false); });
-  wireSheet();
-  new ResizeObserver(() => fit()).observe($("#stage"));
-  addEventListener("resize", () => clipFlat());
+    document.body.dataset.render = "gl";
+    $("#toggle-render").textContent = "Flat plate";
+    scene.resize();
+    syncScene();
+    scene.resume();
+    if (firstScene) scene.play();
+  } else {
+    document.body.dataset.render = "svg";
+    $("#toggle-render").textContent = "Tunnel in 3D";
+    if (scene) scene.pause();
+    renderFig1Svg();
+  }
 }
 
 function tidyConductor() {
@@ -970,7 +783,7 @@ function tidyConductor() {
   if (send) send.textContent = "Send";
   const clear = document.querySelector("#ns-newchat");
   if (clear) clear.textContent = "Clear";
-  const settings = document.querySelector(".ns-settings");
+  const settings = document.querySelector(".marginalia-widget .ns-settings");
   if (settings) {
     settings.open = false;
     const summary = settings.querySelector("summary");
@@ -984,46 +797,73 @@ async function bootConductor() {
     const { boot } = await import("./runtime/index.js");
     const siteBase = new URL("./", import.meta.url).href;
     await boot("#agent-app", { originUrl: siteBase, sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href });
-    status.textContent = "Conductor connected. Its model settings are at the foot of this page.";
+    status.textContent = "The Conductor is connected. Its own model settings are at the foot of this drawer.";
     tidyConductor();
   } catch (error) {
-    status.textContent = "The Conductor could not load. The bench still works.";
+    status.textContent = "The Conductor could not load. The plate still works.";
     console.error("Conductor startup failed", error);
   }
 }
 
+function wireResize() {
+  let timer = 0;
+  new ResizeObserver(() => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (scene && document.body.dataset.render === "gl") {
+        scene.resize();
+        scene.setData({ body: D.body, before: D.before, after: D.after, orientation: orientation() });
+      } else renderFig1Svg();
+      renderFig2();
+    }, 80);
+  }).observe($("#chamber"));
+  phone.addEventListener("change", () => refresh());
+}
+
 async function start() {
-  const [networkText, rehearsalText] = await Promise.all([
+  const [networkText, recordedText, modelText] = await Promise.all([
     fetch(new URL("./wind_tunnel.network.json", import.meta.url)).then((r) => r.text()),
-    fetch(new URL("./weave/rehearsal.json", import.meta.url)).then((r) => r.text()),
+    fetch(new URL("./plate/rehearsal.json", import.meta.url)).then((r) => r.text()),
+    fetch(new URL("./plate/recorded-model.json", import.meta.url)).then((r) => r.text()),
   ]);
-  rehearsal = JSON.parse(rehearsalText);
+  recorded = JSON.parse(recordedText);
+  recordedModel = JSON.parse(modelText);
   session = new TunnelSession({ trustedOrigin: location.origin, importModule: (url) => import(url), tunnelNetworkText: networkText });
   shared.session = session;
   shared.exportReport = async () => exportEverything();
   fillForm(readStored());
   $("#f-target").value = new URL(DEMO_PATH, location.href).href;
-  if (!$("#f-seed").value) $("#f-seed").value = rehearsal.seed;
-  $("#f-cap").value = fmtDecimal($("#f-cap").value || 1, 1);
+  $("#f-seed").value = $("#f-seed").value || recorded.seed;
+  $("#f-cap").value = parseMoney($("#f-cap").value, 1).toFixed(3);
+  S.target = { brand: recorded.target.brand, capabilities: recorded.target.capabilities, manifestPath: DEMO_PATH, flaw: flawOf(DEMO_PATH), isDemo: true };
   syncSettings();
-  S.loomA = loomFor(S.recordA);
-  const wantsCloth = params.get("view") !== "diagram" && !reducedMotion;
-  document.body.dataset.view = wantsCloth ? "cloth" : "diagram";
-  S.view = document.body.dataset.view;
-  $("#view").setAttribute("aria-pressed", String(S.view === "diagram"));
-  $("#view").textContent = S.view === "diagram" ? "Cloth" : "Flat diagram";
+  S.seed = recorded.seed;
   wireSession();
-  wireUi();
-  renderRouter();
-  refresh();
-  say("Ready. Press Run the 20 visitors. With no key it is a rehearsal from a script, and it says so.");
-  window.__trama = { S, pullRing, releaseRing, togglePin, toggleLight, setView, openProof, acceptProof, onStart, onAgain, roster, get cloth() { return cloth; }, fit, renderStrip };
+  wireSettings();
+  wireDrawers();
+  wireChamber();
+  wireLever();
+  wireShutter();
+  wireExports();
+  wireResize();
+  renderRouterLine();
+  loadRecorded();
+  window.__plate = { S, D, pin, release, setHover, pullLever, get scene() { return scene; }, refresh, roster, keepFrame, onSend, showDrawer, closeDrawer };
+  const wantsGl = params.get("render") !== "svg" && !reducedMotion && webglAvailable();
+  if (wantsGl) await setRender("gl");
+  else {
+    document.body.dataset.render = "svg";
+    $("#toggle-render").textContent = webglAvailable() && !reducedMotion ? "Tunnel in 3D" : "Flat plate";
+    $("#toggle-render").hidden = reducedMotion || !webglAvailable();
+  }
+  document.body.dataset.ready = "true";
   await loadTarget(new URL(DEMO_PATH, location.href).href);
-  if (S.view === "cloth") await ensureCloth();
-  bootConductor();
+  if (document.body.dataset.render === "svg") renderFig1Svg();
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 400));
+  idle(() => bootConductor());
 }
 
 start().catch((error) => {
-  say(`Trama could not start: ${error.message}`, true);
+  say(`The plate could not start: ${error.message}`, true);
   console.error(error);
 });

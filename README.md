@@ -1,4 +1,4 @@
-# Trama: a wind tunnel for agentic websites
+# Smoke Plate No. 1: a wind tunnel for agentic websites
 
 A wind tunnel does one thing: it blows controlled stress over a design before anyone sits in it. This is that, for agentic websites.
 
@@ -93,6 +93,6 @@ The Engine setup relies on fields of the runtime's `Engine` (`top`, `actions`, `
 
 Apache 2.0, see `LICENSE` and `NOTICE`.
 
-## The Trama interface
+## The interface
 
-The page is a toquilla-style crown woven live from the run: capabilities are the warp, visitors are rings of weft, failures are dropped stitches with a red tie. See `docs/ART-DIRECTION.md`. With no key the first run is a cached scripted rehearsal and is labelled as one. `npm run build:rehearsal` refreshes it.
+The page is one printed plate. Fig. 1 is a live WebGL tunnel: each of the 20 visitors is a line of smoke, the agent under test is an obstacle with one notch per declared tool, and a failed line comes away from the surface at the turn where plain code counted the failure. Fig. 2 is the wake chart, with fails over tried under each capability. Pull the lever and the same 20 run again over the first pass. See `docs/ART-DIRECTION.md`. With no key the first screen replays a recorded scripted run and prints `router: scripted`. `npm run build:rehearsal` refreshes it. `scripts/real-run.mjs` makes a run on a local Ollama model. `node scripts/capture-review.mjs` takes the review screenshots (needs `npm i --no-save playwright-core`).

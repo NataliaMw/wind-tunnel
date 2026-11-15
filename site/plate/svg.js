@@ -1,0 +1,254 @@
+import { PALETTE } from "./palette.js";
+import { TUNNEL } from "./flow.js";
+import { esc, twoDigits } from "./format.js";
+import { swatchSvgInner } from "./swatch.js";
+
+export const SERIF = "Newsreader, Georgia, 'Times New Roman', serif";
+export const MONO = "'IBM Plex Mono', 'Courier New', monospace";
+
+export function projector(orientation, width, height, margin) {
+  const spanX = TUNNEL.xMax - TUNNEL.xMin;
+  const spanY = TUNNEL.halfHeight * 2;
+  if (orientation === "vertical") {
+    const scale = Math.min((width - margin.left - margin.right) / spanY, (height - margin.top - margin.bottom) / spanX);
+    const cx = margin.left + (width - margin.left - margin.right) / 2;
+    return {
+      scale,
+      x: (wx, wy) => cx + wy * scale,
+      y: (wx) => margin.top + (wx - TUNNEL.xMin) * scale,
+      box: { x: cx - TUNNEL.halfHeight * scale, y: margin.top, w: spanY * scale, h: spanX * scale },
+    };
+  }
+  const scale = Math.min((width - margin.left - margin.right) / spanX, (height - margin.top - margin.bottom) / spanY);
+  const cy = margin.top + (height - margin.top - margin.bottom) / 2;
+  return {
+    scale,
+    x: (wx) => margin.left + (wx - TUNNEL.xMin) * scale,
+    y: (wx, wy) => cy - wy * scale,
+    box: { x: margin.left, y: cy - TUNNEL.halfHeight * scale, w: spanX * scale, h: spanY * scale },
+  };
+}
+
+function polyline(line, project, from, to) {
+  const parts = [];
+  for (let i = from; i <= to && i < line.points; i++) {
+    const wx = line.xyz[i * 3];
+    const wy = line.xyz[i * 3 + 1];
+    parts.push(`${parts.length ? "L" : "M"}${project.x(wx, wy).toFixed(1)} ${project.y(wx, wy).toFixed(1)}`);
+  }
+  return parts.join("");
+}
+
+function pointAt(line, project, i) {
+  const wx = line.xyz[i * 3];
+  const wy = line.xyz[i * 3 + 1];
+  return [project.x(wx, wy), project.y(wx, wy)];
+}
+
+function tickMark(line, project, i, size) {
+  const [x, y] = pointAt(line, project, i);
+  const [px, py] = pointAt(line, project, Math.max(0, i - 3));
+  const [nx, ny] = pointAt(line, project, Math.min(line.points - 1, i + 3));
+  const tx = nx - px;
+  const ty = ny - py;
+  const length = Math.hypot(tx, ty) || 1;
+  const ox = (-ty / length) * size;
+  const oy = (tx / length) * size;
+  return `M${(x - ox).toFixed(1)} ${(y - oy).toFixed(1)}L${(x + ox).toFixed(1)} ${(y + oy).toFixed(1)}`;
+}
+
+function bodyShapes(body, project) {
+  const outline = body.points.map(([x, y], i) => `${i ? "L" : "M"}${project.x(x, y).toFixed(1)} ${project.y(x, y).toFixed(1)}`).join("") + "Z";
+  const inner = body.points.map(([x, y], i) => {
+    const sx = x * 0.8 - 0.07;
+    const sy = y * 0.8 - 0.05;
+    return `${i ? "L" : "M"}${project.x(sx, sy).toFixed(1)} ${project.y(sx, sy).toFixed(1)}`;
+  }).join("") + "Z";
+  return `<path d="${outline}" fill="${PALETTE.blue}" stroke="${PALETTE.paper}" stroke-width="0.8"/><path d="${inner}" fill="${PALETTE.ink}"/>`;
+}
+
+function chamberFrame(project, orientation) {
+  const { x, y, w, h } = project.box;
+  const parts = [`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${PALETTE.chamber}"/>`];
+  const edge = `stroke="${PALETTE.paper}" stroke-opacity="0.5" stroke-width="0.8" stroke-dasharray="5 4" fill="none"`;
+  if (orientation === "vertical") {
+    parts.push(`<path d="M${x.toFixed(1)} ${y.toFixed(1)}V${(y + h).toFixed(1)}M${(x + w).toFixed(1)} ${y.toFixed(1)}V${(y + h).toFixed(1)}" ${edge}/>`);
+  } else {
+    parts.push(`<path d="M${x.toFixed(1)} ${y.toFixed(1)}H${(x + w).toFixed(1)}M${x.toFixed(1)} ${(y + h).toFixed(1)}H${(x + w).toFixed(1)}" ${edge}/>`);
+  }
+  const ticks = [];
+  const labels = [];
+  for (let s = 0; s <= 12; s++) {
+    const wx = TUNNEL.xMin + s;
+    const tall = s % 2 === 0;
+    if (orientation === "vertical") {
+      const ty = project.y(wx);
+      ticks.push(`M${(x - (tall ? 9 : 5)).toFixed(1)} ${ty.toFixed(1)}H${x.toFixed(1)}`);
+      if (tall) labels.push(`<text x="${(x - 13).toFixed(1)}" y="${(ty + 3).toFixed(1)}" text-anchor="end">${twoDigits(s)}</text>`);
+    } else {
+      const tx = project.x(wx);
+      const base = y + h;
+      ticks.push(`M${tx.toFixed(1)} ${base.toFixed(1)}V${(base + (tall ? 9 : 5)).toFixed(1)}`);
+      if (tall) labels.push(`<text x="${tx.toFixed(1)}" y="${(base + 21).toFixed(1)}" text-anchor="middle">${twoDigits(s)}</text>`);
+    }
+  }
+  parts.push(`<path d="${ticks.join("")}" stroke="${PALETTE.ink}" stroke-width="1" fill="none"/>`);
+  parts.push(`<g font-family="${MONO}" font-size="9.5" fill="${PALETTE.muted}" style="font-variant-numeric:tabular-nums">${labels.join("")}</g>`);
+  return parts.join("");
+}
+
+function filamentGroup(line, plan, visitor, project, state, ghost) {
+  const dim = state.selectedId && state.selectedId !== line.id;
+  const hot = state.selectedId === line.id;
+  const failed = line.sepIndex >= 0;
+  const baseWidth = hot ? 3 : dim ? 0.7 : 1.35;
+  const opacity = dim ? 0.5 : 1;
+  const colour = ghost ? PALETTE.paper : PALETTE.paper;
+  const out = [];
+  const head = failed ? line.sepIndex : line.points - 1;
+  const dash = ghost ? ' stroke-dasharray="3 5"' : "";
+  const alpha = ghost ? 0.55 : opacity;
+  out.push(`<path d="${polyline(line, project, 0, head)}" fill="none" stroke="${colour}" stroke-width="${ghost ? 1 : baseWidth}" stroke-opacity="${alpha}" stroke-linecap="round" stroke-linejoin="round"${dash}/>`);
+  if (failed) {
+    out.push(`<path d="${polyline(line, project, line.sepIndex, line.points - 1)}" fill="none" stroke="${PALETTE.red}" stroke-width="${ghost ? 1.2 : hot ? 3 : dim ? 0.9 : 1.7}" stroke-opacity="${ghost ? 0.7 : opacity}" stroke-linecap="round" stroke-linejoin="round"${dash}/>`);
+    out.push(`<path d="${tickMark(line, project, line.sepIndex, hot ? 7 : 5)}" stroke="${PALETTE.paper}" stroke-width="${hot ? 1.6 : 1.1}" fill="none" stroke-opacity="${ghost ? 0.5 : opacity}"/>`);
+  } else if (visitor && visitor.status === "warn" && visitor.remarkTurn != null && !ghost) {
+    const i = Math.min(line.points - 2, Math.round(line.points * (0.18 + 0.1 * visitor.remarkTurn)));
+    const [cx, cy] = pointAt(line, project, i);
+    out.push(`<path d="M${cx.toFixed(1)} ${(cy - 4).toFixed(1)}l4 4l-4 4l-4 -4z" fill="none" stroke="${PALETTE.paper}" stroke-width="1" stroke-opacity="${opacity}"/>`);
+  }
+  if (hot) {
+    const [cx, cy] = pointAt(line, project, failed ? line.sepIndex : Math.round(line.points * 0.5));
+    out.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="none" stroke="${PALETTE.aqua}" stroke-width="1.6"/>`);
+  }
+  return out.join("");
+}
+
+function inletLabels(lines, project, orientation) {
+  const placed = lines.map((line) => ({ line, x: project.x(line.xyz[0], line.xyz[1]), y: project.y(line.xyz[0], line.xyz[1]) }));
+  const axis = orientation === "vertical" ? "x" : "y";
+  placed.sort((a, b) => a[axis] - b[axis]);
+  const gap = orientation === "vertical" ? 15 : 9.5;
+  for (let i = 1; i < placed.length; i++) if (placed[i][axis] - placed[i - 1][axis] < gap) placed[i][axis] = placed[i - 1][axis] + gap;
+  return placed.map(({ line, x, y }) => {
+    const label = twoDigits(Number(line.id.slice(1)));
+    return orientation === "vertical"
+      ? `<text x="${x.toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle">${label}</text>`
+      : `<text x="${(x - 5).toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="end">${label}</text>`;
+  }).join("");
+}
+
+export function figureOneLayout(orientation, width, height) {
+  const margin = orientation === "vertical" ? { left: 34, right: 12, top: 26, bottom: 14 } : { left: 34, right: 18, top: 30, bottom: 34 };
+  return projector(orientation, width, height, margin);
+}
+
+export function pickSvg(lines, project, px, py, radius = 11) {
+  let best = { id: "", d2: radius * radius };
+  for (const line of lines) {
+    for (let i = 0; i < line.points; i += 2) {
+      const wx = line.xyz[i * 3];
+      const wy = line.xyz[i * 3 + 1];
+      const d2 = (project.x(wx, wy) - px) ** 2 + (project.y(wx, wy) - py) ** 2;
+      if (d2 < best.d2) best = { id: line.id, d2 };
+    }
+  }
+  return best.id;
+}
+
+export function figureOneSvg({ body, lines, plans, visitors, ghost = null, orientation = "horizontal", selectedId = "", mark = "", width = 1200, height = 600, standalone = false }) {
+  const project = figureOneLayout(orientation, width, height);
+  const byId = new Map(visitors.map((v) => [v.id, v]));
+  const planById = new Map(plans.map((p) => [p.id, p]));
+  const groups = lines.map((line) => filamentGroup(line, planById.get(line.id), byId.get(line.id), project, { selectedId }, false)).join("");
+  let ghosts = "";
+  if (ghost) {
+    const ghostById = new Map(ghost.visitors.map((v) => [v.id, v]));
+    ghosts = ghost.lines.map((line) => {
+      const regress = ghostById.get(line.id)?.status === "fail" && byId.get(line.id)?.status !== "fail";
+      return filamentGroup(line, null, ghostById.get(line.id), project, { selectedId }, !regress);
+    }).join("");
+  }
+  const { x, y, w } = project.box;
+  const markText = mark ? `<text x="${(x + w).toFixed(1)}" y="${(y - 9).toFixed(1)}" text-anchor="end" font-family="${MONO}" font-size="10" fill="${PALETTE.paper}" fill-opacity="0.75" letter-spacing="1.2">${esc(mark.toUpperCase())}</text>` : "";
+  const figure = `<text x="${x.toFixed(1)}" y="${(y - 9).toFixed(1)}" font-family="${MONO}" font-size="10" fill="${PALETTE.paper}" fill-opacity="0.75" letter-spacing="1.6">FIG. 1</text>`;
+  const labelGroup = `<g font-family="${MONO}" font-size="8.5" fill="${PALETTE.paper}" fill-opacity="0.65" style="font-variant-numeric:tabular-nums">${inletLabels(lines, project, orientation)}</g>`;
+  const inner = `${figure}${markText}${chamberFrame(project, orientation)}${bodyShapes(body, project)}${ghosts}${groups}${labelGroup}`;
+  if (!standalone) return `<svg class="fig-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">${inner}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Fig. 1, the tunnel: twenty smoke filaments around the obstacle"><rect width="${width}" height="${height}" fill="${PALETTE.paper}"/>${inner}</svg>`;
+}
+
+function stubPath(kind, x, y, w, h) {
+  const mid = y + h / 2;
+  const left = x + w * 0.12;
+  const right = x + w * 0.88;
+  if (kind === "straight") return { main: `M${left.toFixed(1)} ${mid.toFixed(1)}H${right.toFixed(1)}`, red: "" };
+  if (kind === "remark") {
+    const step = (right - left) / 6;
+    const pts = [0, 1, 2, 3, 4, 5, 6].map((k) => `${(left + step * k).toFixed(1)} ${(mid + (k % 2 ? -1 : 1) * (k === 0 || k === 6 ? 0 : h * 0.12)).toFixed(1)}`);
+    return { main: `M${pts.join("L")}`, red: "" };
+  }
+  const cut = left + (right - left) * 0.5;
+  const cx = cut + w * 0.14;
+  const cy = mid + h * 0.1;
+  const r = h * 0.3;
+  const red = `M${cut.toFixed(1)} ${mid.toFixed(1)}C${(cut + w * 0.12).toFixed(1)} ${mid.toFixed(1)} ${(cx + r).toFixed(1)} ${(cy - r).toFixed(1)} ${(cx + r * 0.7).toFixed(1)} ${(cy + r * 0.5).toFixed(1)}C${(cx + r * 0.3).toFixed(1)} ${(cy + r * 1.2).toFixed(1)} ${(cx - r * 0.5).toFixed(1)} ${(cy + r * 0.9).toFixed(1)} ${(cx - r * 0.3).toFixed(1)} ${(cy + r * 0.2).toFixed(1)}C${(cx - r * 0.1).toFixed(1)} ${(cy - r * 0.2).toFixed(1)} ${(cx + r * 0.3).toFixed(1)} ${(cy - r * 0.1).toFixed(1)} ${(cx + r * 0.25).toFixed(1)} ${(cy + r * 0.25).toFixed(1)}`;
+  return { main: `M${left.toFixed(1)} ${mid.toFixed(1)}H${cut.toFixed(1)}`, red };
+}
+
+export function figureTwoSvg({ chart, width = 1000, orientation = "horizontal", standalone = false, runLabel = "" }) {
+  const columns = chart.columns.length;
+  const rowsCount = chart.rows.length;
+  const vertical = orientation === "vertical";
+  const left = vertical ? 126 : 150;
+  const top = vertical ? 156 : 118;
+  const cellW = (width - left - (vertical ? 44 : 16)) / columns;
+  const cellH = vertical ? 38 : 50;
+  const height = top + rowsCount * cellH + 74;
+  const parts = [];
+  chart.columns.forEach((name, c) => {
+    const cx = left + c * cellW + cellW / 2;
+    parts.push(`<text transform="translate(${cx.toFixed(1)} ${top - 10}) rotate(-52)" font-family="${SERIF}" font-style="italic" font-size="${vertical ? 12 : 14}" fill="${PALETTE.ink}">${esc(chart.labels[c])}</text>`);
+    parts.push(`<path d="M${(left + c * cellW).toFixed(1)} ${top - 4}V${(top + rowsCount * cellH).toFixed(1)}" stroke="${PALETTE.floor}" stroke-width="1"/>`);
+  });
+  parts.push(`<path d="M${left + columns * cellW} ${top - 4}V${top + rowsCount * cellH}" stroke="${PALETTE.floor}" stroke-width="1"/>`);
+  chart.rows.forEach((row, r) => {
+    const y = top + r * cellH;
+    parts.push(`<path d="M${left} ${y}H${left + columns * cellW}" stroke="${PALETTE.floor}" stroke-width="1"/>`);
+    parts.push(`<text x="${left - 12}" y="${(y + cellH / 2 + 4).toFixed(1)}" text-anchor="end" font-family="${SERIF}" font-size="${vertical ? 12.5 : 15.5}" fill="${PALETTE.ink}">${esc(row.label)}</text>`);
+  });
+  parts.push(`<path d="M${left} ${top + rowsCount * cellH}H${left + columns * cellW}" stroke="${PALETTE.ink}" stroke-width="1"/>`);
+  for (const cell of chart.cells) {
+    const x = left + cell.col * cellW;
+    const y = top + cell.row * cellH;
+    if (cell.kind === "none") {
+      parts.push(`<circle cx="${(x + cellW / 2).toFixed(1)}" cy="${(y + cellH / 2).toFixed(1)}" r="1.3" fill="${PALETTE.muted}" fill-opacity="0.5"/>`);
+      continue;
+    }
+    const stub = stubPath(cell.kind, x, y, cellW, cellH);
+    parts.push(`<g data-cell="${cell.row}:${cell.col}"><path d="${stub.main}" fill="none" stroke="${PALETTE.ink}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>${stub.red ? `<path d="${stub.red}" fill="none" stroke="${PALETTE.red}" stroke-width="1.7" stroke-linecap="round"/>` : ""}</g>`);
+  }
+  const baseY = top + rowsCount * cellH;
+  parts.push(`<text x="${left - 12}" y="${baseY + 24}" text-anchor="end" font-family="${MONO}" font-size="9.5" letter-spacing="1.2" fill="${PALETTE.muted}">FAILS / TRIED</text>`);
+  chart.density.forEach((d, c) => {
+    const cx = left + c * cellW + cellW / 2;
+    parts.push(`<text x="${cx.toFixed(1)}" y="${baseY + 24}" text-anchor="middle" font-family="${MONO}" font-size="${vertical ? 11 : 12.5}" fill="${d.fails ? PALETTE.red : PALETTE.ink}" style="font-variant-numeric:tabular-nums">${esc(d.text)}</text>`);
+  });
+  parts.push(`<text x="${left}" y="${vertical ? 14 : top - 90}" font-family="${MONO}" font-size="10" letter-spacing="1.6" fill="${PALETTE.ink}">FIG. 2${runLabel ? ` \u00b7 ${esc(runLabel.toUpperCase())}` : ""}</text>`);
+  const inner = parts.join("");
+  if (!standalone) return `<svg class="fig-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMin meet" aria-hidden="true" focusable="false">${inner}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Fig. 2, the wake chart"><rect width="${width}" height="${height}" fill="${PALETTE.paper}"/>${inner}</svg>`;
+}
+
+export function badgeSvg({ hash, plateNumber, runSource, counts, date }) {
+  const lines = [
+    ["PLATE", plateNumber],
+    ["SOURCE", runSource],
+    ["VISITORS", `${counts.pass + counts.warn + counts.fail + counts.skipped}`],
+    ["FAILED", `${counts.fail}`],
+    ["DATE", date],
+    ["REPORT SHA-256", String(hash).slice(0, 16)],
+  ];
+  const body = lines.map(([k, v], i) => `<text x="150" y="${48 + i * 19}" font-family="${MONO}" font-size="9" letter-spacing="1" fill="${PALETTE.muted}">${esc(k)}</text><text x="150" y="${61 + i * 19}" font-family="${MONO}" font-size="12" fill="${PALETTE.ink}">${esc(v)}</text>`).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 190" width="340" height="190" role="img" aria-label="Plate ${esc(plateNumber)}, ${counts.fail} failed"><rect width="340" height="190" fill="${PALETTE.paper}"/><rect x="6" y="6" width="328" height="178" fill="none" stroke="${PALETTE.ink}" stroke-width="1"/>${swatchSvgInner(hash, 18, 24, 7.5)}<text x="18" y="168" font-family="${SERIF}" font-style="italic" font-size="15" fill="${PALETTE.ink}">Smoke Plate No. 1</text>${body}</svg>`;
+}

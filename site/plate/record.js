@@ -1,4 +1,5 @@
 import { plain, dateOnly } from "./format.js";
+import { separationOf, remarkOf } from "../tunnel/separation.js";
 
 export function findingSource(finding) {
   return finding.source === "judge" ? "judge" : "code";
@@ -20,7 +21,13 @@ export function evidenceClass(findings) {
   return "none";
 }
 
-export const EVIDENCE_LABEL = { code: "counted by code", judge: "quoted by the judge", none: "" };
+export const TAG_CODE = "code decided";
+export const TAG_REMARK = "model remarked, quote checked";
+
+export function tagFor(status, findings) {
+  if (status === "fail") return TAG_CODE;
+  return findings.some((f) => findingSource(f) === "judge") ? TAG_REMARK : TAG_CODE;
+}
 
 function slimFinding(f) {
   return { kind: plain(f.kind, "other"), severity: f.severity, message: plain(f.message), quote: plain(f.quote), source: findingSource(f) };
@@ -28,15 +35,24 @@ function slimFinding(f) {
 
 export function visitorRecord(item) {
   const findings = [...item.findings, ...item.judge.issues].map(slimFinding);
+  const status = shownStatus(item.status, findings);
+  const separation = status === "fail" ? separationOf(item) : null;
+  const remark = remarkOf(item);
   return {
     id: item.visitor.id,
+    name: plain(item.visitor.name),
+    line: plain(item.visitor.line),
     persona: item.visitor.persona,
     personaLabel: item.visitor.personaLabel,
     capability: item.visitor.capability,
     expect: item.visitor.expect,
     goal: item.visitor.goal,
     engineStatus: item.status,
-    status: shownStatus(item.status, findings),
+    status,
+    tag: tagFor(status, findings),
+    separation: separation ? separation.turn : null,
+    separationKind: separation ? separation.kind : "",
+    remarkTurn: remark ? remark.turn : null,
     findings,
     droppedJudgeRemarks: item.judge.dropped || 0,
     turns: item.result.turns.map((t) => ({ visitor: plain(t.visitor), site: plain(t.site) })),

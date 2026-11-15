@@ -83,6 +83,8 @@ export function buildCrowd({ seed, probes, personas = DEFAULT_PERSONAS }) {
         id,
         persona: persona.id,
         personaLabel: persona.label,
+        name: persona.people?.[i]?.name || `Visitor ${serial}`,
+        line: persona.people?.[i]?.line || "",
         style: persona.style,
         capability: probe.capability,
         expect,

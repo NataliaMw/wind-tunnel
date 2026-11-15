@@ -91,7 +91,7 @@ export function buildReportJson(session) {
   };
 }
 
-const STATUS_COLOR = { pass: "#2f7d4f", warn: "#b7791f", fail: "#b83232", skipped: "#8a8a8a", none: "#e6e6e6" };
+const STATUS_COLOR = { pass: "#2c3150", warn: "#5f6280", fail: "#d4574c", skipped: "#e3ddd2", none: "#f4eded" };
 
 function heatmapHtml(run) {
   const { rows, columns, cells } = run.heatmap;
@@ -126,14 +126,14 @@ export function buildReportHtml(session) {
   const compare = session.comparison
     ? `<h2>Before and after</h2><p>Fixed ${session.comparison.fixed.length}, regressed ${session.comparison.regressed.length}, still failing ${session.comparison.stillFailing.length}.</p><ul>${[
       ...session.comparison.fixed.map((e) => `<li>${escapeHtml(e.visitor.id)} ${escapeHtml(e.from)} to ${escapeHtml(e.to)}</li>`),
-      ...session.comparison.regressed.map((e) => `<li style="color:#b83232">${escapeHtml(e.visitor.id)} ${escapeHtml(e.from)} to ${escapeHtml(e.to)} (regression)</li>`),
+      ...session.comparison.regressed.map((e) => `<li style="color:#d4574c">${escapeHtml(e.visitor.id)} ${escapeHtml(e.from)} to ${escapeHtml(e.to)} (regression)</li>`),
     ].join("")}</ul>`
     : "";
   const badge = json.badge ? `<h2>Badge</h2>${json.badge.html}<pre>${escapeHtml(json.badge.html)}</pre>` : "";
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wind tunnel report</title>
-<style>body{font:16px/1.5 system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;color:#1c1c1c}table.heat{border-collapse:collapse}table.heat td,table.heat th{border:1px solid #fff;padding:.3rem .5rem;font-size:.8rem;color:#fff;text-align:center}table.heat th{color:#1c1c1c;text-align:left}pre{background:#f3f3f3;padding:.75rem;overflow:auto}blockquote{margin:.25rem 0 .25rem 1rem;color:#444}</style></head>
+<style>body{font:17px/1.5 Newsreader,Georgia,serif;max-width:60rem;margin:2rem auto;padding:0 1rem;color:#2c3150;background:#f4eded}table.heat{border-collapse:collapse}table.heat td,table.heat th{border:1px solid #f4eded;padding:.3rem .5rem;font-size:.8rem;color:#fff;text-align:center}table.heat th{color:#2c3150;text-align:left}pre{background:#e3ddd2;padding:.75rem;overflow:auto}blockquote{margin:.25rem 0 .25rem 1rem;color:#444}</style></head>
 <body>
 <h1>Wind tunnel report</h1>
 <p>Target: <code>${escapeHtml(json.target.manifestUrl)}</code><br>Run on ${escapeHtml(json.generatedAt)} with model <code>${escapeHtml(json.settings.model)}</code>, seed <code>${escapeHtml(json.settings.seed)}</code>.</p>
