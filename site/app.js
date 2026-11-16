@@ -10,15 +10,14 @@ import { wakeChart } from "./plate/wake.js";
 import { figureOneSvg, figureOneLayout, figureTwoSvg, pickSvg, badgeSvg } from "./plate/svg.js";
 import { reportHash, swatchSvg } from "./plate/swatch.js";
 import { compareRecords, standingCaption, visitorDelta, STILL_RED } from "./plate/compare.js";
-import { labelHtml, footnotesHtml, obstacleNote } from "./plate/captions.js";
+import { labelHtml, footnotesHtml, obstacleNote, readoutOf } from "./plate/captions.js";
+import { tallyOf, tallyHtml } from "./plate/tally.js";
 import { visitorsTable, wakeTable } from "./plate/tables.js";
 import { DEMO_PATH, flawOf, isDemo } from "./plate/specimens.js";
-import { fmtUsd, parseMoney, spendLine, plain, esc, dateOnly } from "./plate/format.js";
+import { fmtUsd, parseMoney, spendLine, plain, esc, dateOnly, shortBrand } from "./plate/format.js";
 import { buildPlateReport, plateSvgDocument, download } from "./plate/export.js";
 
 const $ = (selector) => document.querySelector(selector);
-const params = new URLSearchParams(location.search);
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const phone = matchMedia("(max-width: 1000px)");
 const roster = buildRoster();
 const personas = personaRows();
@@ -39,7 +38,6 @@ const S = {
   source: null,
   running: false,
   token: 0,
-  kept: [],
   swatchHash: "",
 };
 
@@ -47,7 +45,6 @@ const D = { body: null, before: null, after: null };
 let session;
 let recorded;
 let recordedModel;
-let scene = null;
 let lastFocus = null;
 let hashJob = 0;
 
@@ -148,7 +145,7 @@ function lineSet(record) {
 }
 
 function derive() {
-  D.body = silhouette(S.target.capabilities);
+  D.body = silhouette();
   D.before = S.before ? lineSet(S.before) : null;
   D.after = S.after ? lineSet(S.after) : null;
 }
@@ -166,11 +163,6 @@ function visitorById(id) {
   return set.visitors.find((v) => v.id === id) || null;
 }
 
-function titleInset() {
-  const head = $(".head");
-  return head && !phone.matches ? Math.round(head.getBoundingClientRect().height) + 14 : 0;
-}
-
 function stageSize() {
   const box = $("#chamber").getBoundingClientRect();
   return { width: Math.max(260, Math.round(box.width)), height: Math.max(260, Math.round(box.height)) };
@@ -185,7 +177,17 @@ function renderFig1Svg() {
   }
   const { width, height } = stageSize();
   const ghost = D.after ? { lines: D.after.lines, visitors: D.after.visitors } : null;
-  holder.innerHTML = figureOneSvg({ body: D.body, lines: set.lines, plans: set.plans, visitors: set.visitors, ghost, orientation: orientation(), selectedId: S.pinned || S.hover, markId: S.featured, inset: titleInset(), width, height });
+  holder.innerHTML = figureOneSvg({ body: D.body, lines: set.lines, plans: set.plans, visitors: set.visitors, ghost, orientation: orientation(), selectedId: S.pinned || S.hover, markId: S.featured, agentName: shortBrand(S.target.brand), declared: S.target.capabilities.length, width, height });
+}
+
+function renderTally() {
+  $("#tally").innerHTML = tallyHtml(tallyOf(S.before, S.after));
+}
+
+function renderReadout() {
+  const id = S.pinned || S.hover || S.featured;
+  const visitor = id ? visitorById(id) : null;
+  $("#readout").textContent = visitor ? readoutOf(visitor) : "";
 }
 
 function renderFig2() {
@@ -295,6 +297,8 @@ async function renderSwatch() {
 function refresh({ figures = true } = {}) {
   derive();
   renderSource();
+  renderTally();
+  renderReadout();
   renderHits();
   renderLabel();
   renderFootnotes();
@@ -306,15 +310,6 @@ function refresh({ figures = true } = {}) {
     renderFig2();
   }
   renderSwatch();
-  syncScene();
-}
-
-function syncScene() {
-  if (!scene) return;
-  scene.setData({ body: D.body, before: D.before, after: D.after, orientation: orientation() });
-  scene.setInset(titleInset());
-  scene.setFeatured(S.featured);
-  scene.setSelection(S.pinned || S.hover, !!S.pinned);
 }
 
 function setHover(id) {
@@ -323,8 +318,8 @@ function setHover(id) {
   S.hover = id;
   $("#chamber").dataset.hover = String(!!id);
   renderLabel();
-  if (scene) scene.setSelection(id, false);
-  else renderFig1Svg();
+  renderReadout();
+  renderFig1Svg();
 }
 
 function pin(id) {
@@ -333,9 +328,9 @@ function pin(id) {
   S.pinned = was === id ? "" : id;
   S.hover = S.pinned;
   renderLabel();
+  renderReadout();
   renderFootnotes();
-  if (scene) scene.setSelection(S.pinned || "", !!S.pinned);
-  else renderFig1Svg();
+  renderFig1Svg();
 }
 
 function release() {
@@ -343,17 +338,16 @@ function release() {
   S.pinned = "";
   S.hover = "";
   renderLabel();
+  renderReadout();
   renderFootnotes();
-  if (scene) scene.setSelection("", false);
-  else renderFig1Svg();
+  renderFig1Svg();
 }
 
 function pickAt(clientX, clientY) {
   const box = $("#chamber").getBoundingClientRect();
   const x = clientX - box.left;
   const y = clientY - box.top;
-  if (scene) return scene.pick(x, y);
-  const project = figureOneLayout(orientation(), Math.round(box.width), Math.round(box.height), titleInset());
+  const project = figureOneLayout(orientation(), Math.round(box.width), Math.round(box.height));
   return pickSvg(currentSet().lines, project, x, y);
 }
 
@@ -516,8 +510,7 @@ function finishSecondPass() {
   S.comparison = compareRecords(S.before, S.after);
   document.body.dataset.phase = "compared";
   refresh();
-  if (scene) scene.playGhost();
-  say(`Second pass, the same twenty visitors with the same opening messages. Source: ${sourceMark()}. ${S.comparison.line}${standingCaption(S.comparison) ? ` ${STILL_RED}` : ""}`);
+  say(`Second pass: the same twenty visitors, the same opening messages. ${S.comparison.line}${standingCaption(S.comparison) ? ` ${STILL_RED}` : ""}`);
 }
 
 function recordFromSession(label) {
@@ -547,9 +540,8 @@ function loadRecorded(source = recorded) {
   S.seed = source.seed;
   document.body.dataset.phase = "first";
   refresh();
-  if (scene) scene.play({ instant: true });
   if (source.router.kind === "scripted") say("A script played the agent in this run. It shows how the page works and says nothing about any model.");
-  else say(`Recorded run on ${sourceMark()}, a small model on this machine. Most of the red here is the local server's 4096-token limit, not the agent: read the footnote of any line before you trust it.`);
+  else say(`Recorded run on ${sourceMark()}. Seven of the ten that came apart stopped on the local server's 4096-token limit, not on the agent. Read a line's trace before you trust it.`);
 }
 
 async function onSend() {
@@ -586,8 +578,7 @@ async function onSend() {
     S.before = recordFromSession("before");
     S.running = false;
     refresh();
-    if (scene) scene.play();
-    say(`Run finished. Source: ${sourceMark()}. ${S.before.counts.fail} of 20 came apart.`);
+    say(`Run finished. ${S.before.counts.fail} of 20 came apart.`);
   } catch (error) {
     S.running = false;
     say(String(error?.message || error), true);
@@ -702,10 +693,9 @@ function plateReport() {
 }
 
 function exportPlate() {
-  const set = D.after || D.before;
   const record = latestRecord();
   const chart = wakeChart(record.visitors, personas, S.target.capabilities);
-  const svg = plateSvgDocument({ body: D.body, before: D.before, after: D.after, chart, mark: sourceMark(), hash: S.swatchHash, record, runLabel: record === S.after ? "second pass" : "first pass", figureOne: figureOneSvg, figureTwo: figureTwoSvg, badge: badgeSvg, set });
+  const svg = plateSvgDocument({ body: D.body, agentName: shortBrand(S.target.brand), declared: S.target.capabilities.length, before: D.before, after: D.after, chart, mark: sourceMark(), hash: S.swatchHash, record, runLabel: record === S.after ? "second pass" : "first pass", figureOne: figureOneSvg, figureTwo: figureTwoSvg, badge: badgeSvg });
   download(`smoke-plate-${plain(S.swatchHash).slice(0, 8)}.svg`, svg, "image/svg+xml");
 }
 
@@ -733,68 +723,10 @@ function exportEverything() {
   return { exported, plate: plain(S.swatchHash).slice(0, 12) };
 }
 
-function wireShutter() {
-  const range = $("#shutter");
-  range.addEventListener("input", () => {
-    if (scene) scene.setProgress(Number(range.value) / 1000);
-  });
-  range.addEventListener("change", () => {
-    if (!scene || Number(range.value) >= 1000) return;
-    keepFrame();
-  });
-}
-
-function keepFrame() {
-  const url = scene.snapshot();
-  if (!url) return;
-  S.kept = [...S.kept.slice(-5), { url, at: Number($("#shutter").value) / 1000 }];
-  $("#kept").hidden = false;
-  $("#kept-list").innerHTML = S.kept.map((k, i) => `<figure><img src="${k.url}" alt="Frame of the run kept as plate ${i + 1}, at ${Math.round(k.at * 100)} percent"><figcaption>Plate 1.${i + 1} · ${Math.round(k.at * 100)}%</figcaption></figure>`).join("");
-}
-
 function wireExports() {
   $("#export-plate").addEventListener("click", exportPlate);
   $("#export-report").addEventListener("click", exportReport);
   $("#export-network").addEventListener("click", exportNetwork);
-  $("#toggle-render").addEventListener("click", () => setRender(document.body.dataset.render === "gl" ? "svg" : "gl"));
-}
-
-function webglAvailable() {
-  try {
-    const probe = document.createElement("canvas");
-    return !!(probe.getContext("webgl2") || probe.getContext("webgl"));
-  } catch {
-    return false;
-  }
-}
-
-async function setRender(mode) {
-  if (mode === "gl") {
-    const firstScene = !scene;
-    if (!scene) {
-      try {
-        const { createScene } = await import("./plate/scene.js");
-        scene = await createScene($("#gl"), { onFrameRate: (fps) => (document.body.dataset.fps = String(Math.round(fps))) });
-      } catch (error) {
-        console.error("The tunnel scene could not start", error);
-        scene = null;
-        document.body.dataset.render = "svg";
-        $("#toggle-render").textContent = "3D tunnel";
-        return;
-      }
-    }
-    document.body.dataset.render = "gl";
-    $("#toggle-render").textContent = "Flat drawing";
-    scene.resize();
-    syncScene();
-    scene.resume();
-    if (firstScene) scene.play({ instant: true });
-  } else {
-    document.body.dataset.render = "svg";
-    $("#toggle-render").textContent = "3D tunnel";
-    if (scene) scene.pause();
-    renderFig1Svg();
-  }
 }
 
 function tidyConductor() {
@@ -840,10 +772,7 @@ function wireResize() {
   new ResizeObserver(() => {
     clearTimeout(timer);
     timer = setTimeout(() => {
-      if (scene && document.body.dataset.render === "gl") {
-        scene.resize();
-        scene.setData({ body: D.body, before: D.before, after: D.after, orientation: orientation() });
-      } else renderFig1Svg();
+      renderFig1Svg();
       renderFig2();
     }, 80);
   }).observe($("#chamber"));
@@ -873,22 +802,14 @@ async function start() {
   wireDrawers();
   wireChamber();
   wireLever();
-  wireShutter();
   wireExports();
   wireResize();
   renderRouterLine();
   loadRecorded();
-  window.__plate = { S, D, pin, release, setHover, pullLever, get scene() { return scene; }, refresh, roster, keepFrame, onSend, showDrawer, closeDrawer };
-  const wantsGl = params.get("render") !== "svg" && !reducedMotion && webglAvailable();
-  if (wantsGl) await setRender("gl");
-  else {
-    document.body.dataset.render = "svg";
-    $("#toggle-render").textContent = webglAvailable() && !reducedMotion ? "3D tunnel" : "Flat drawing";
-    $("#toggle-render").hidden = reducedMotion || !webglAvailable();
-  }
+  window.__plate = { S, D, pin, release, setHover, pullLever, refresh, roster, onSend, showDrawer, closeDrawer };
   document.body.dataset.ready = "true";
   await loadTarget(new URL(DEMO_PATH, location.href).href);
-  if (document.body.dataset.render === "svg") renderFig1Svg();
+  renderFig1Svg();
   const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 400));
   idle(() => bootConductor());
 }

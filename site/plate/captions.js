@@ -85,3 +85,11 @@ export function footnotesHtml(visitor) {
   if (visitor.droppedJudgeRemarks) items.push(`<li><span class="tick">Thrown away</span>${fmtCount(visitor.droppedJudgeRemarks)} judge remark without the assistant's exact words.</li>`);
   return `<ol>${items.join("")}</ol>`;
 }
+
+export function readoutOf(visitor) {
+  const title = visitorTitle(visitor);
+  if (visitor.status === "fail") return `${title}, came apart at ${turnWord(visitor.separation)}`;
+  if (visitor.status === "warn") return `${title}, held, with a judge remark`;
+  if (visitor.status === "pending" || visitor.status === "skipped") return `${title}, not run`;
+  return `${title}, held`;
+}

@@ -4,15 +4,16 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildRoster, personaRows, pendingRecord } from "../site/plate/roster.js";
-import { silhouette, insidePolygon } from "../site/plate/obstacle.js";
-import { filamentPlans, advectAll, separationFraction, POINTS_PER_LINE, TUNNEL } from "../site/plate/flow.js";
+import { silhouette, insidePolygon, BODY_RADIUS, BODY_STRETCH } from "../site/plate/obstacle.js";
+import { filamentPlans, advectAll, separationFraction, stationX, POINTS_PER_LINE, TUNNEL } from "../site/plate/flow.js";
 import { wakeChart } from "../site/plate/wake.js";
 import { swatchCells, reportHash, reportDigestInput } from "../site/plate/swatch.js";
-import { plain, fmtUsd, parseMoney, spendLine, turnWord, fmtCount } from "../site/plate/format.js";
+import { plain, fmtUsd, parseMoney, spendLine, turnWord, fmtCount, shortBrand } from "../site/plate/format.js";
 import { findingTurn, separationOf, remarkOf } from "../site/tunnel/separation.js";
 import { visitorRecord, tagFor, TAG_CODE, TAG_REMARK, countShown } from "../site/plate/record.js";
 import { compareRecords, resultLine, standingCaption, STILL_RED } from "../site/plate/compare.js";
-import { labelHtml, footnotesHtml, scrubNull, obstacleNote } from "../site/plate/captions.js";
+import { labelHtml, footnotesHtml, scrubNull, obstacleNote, readoutOf } from "../site/plate/captions.js";
+import { tallyOf, tallyHtml } from "../site/plate/tally.js";
 import { visitorsTable, wakeTable } from "../site/plate/tables.js";
 import { figureOneSvg, figureTwoSvg, badgeSvg } from "../site/plate/svg.js";
 import { buildCrowd, fallbackProbes } from "../site/tunnel/crowd.js";
@@ -43,15 +44,15 @@ test("the roster and the crowd carry 20 invented visitors with a stored persona 
   assert.deepEqual(crowd.visitors.map((v) => v.line), roster.map((r) => r.line));
 });
 
-test("the obstacle has one notch per declared tool and a silhouette that belongs to the target", () => {
-  const a = silhouette(capabilities);
-  assert.equal(a.notches.length, capabilities.length);
-  assert.deepEqual(silhouette(capabilities).points, a.points);
-  const other = silhouette(["ping", "pong", "book"]);
-  assert.equal(other.notches.length, 3);
-  assert.notDeepEqual(other.points, a.points);
-  assert.equal(silhouette([]).notches.length, 0);
-  assert.ok(a.points.length >= 100);
+test("the obstacle is a plain ellipse that does not depend on the target", () => {
+  const body = silhouette();
+  assert.deepEqual(silhouette(), body);
+  assert.ok(body.points.length >= 100);
+  assert.equal(body.notches, undefined);
+  for (const [x, y] of body.points) {
+    const ring = (x / (BODY_RADIUS * BODY_STRETCH)) ** 2 + (y / BODY_RADIUS) ** 2;
+    assert.ok(Math.abs(ring - 1) < 1e-9);
+  }
 });
 
 test("the separation point is the first turn a code check failed, and a judge alone never separates a line", () => {
@@ -74,7 +75,7 @@ test("every filament's separation flag and turn come from the results object", (
   for (const record of [rehearsal.before, rehearsal.after]) {
     const visitors = fullSet(record);
     const plans = filamentPlans(visitors, { seed: rehearsal.seed });
-    const lines = advectAll(plans, silhouette(capabilities), { seed: rehearsal.seed });
+    const lines = advectAll(plans, silhouette(), { seed: rehearsal.seed });
     for (const line of lines) {
       const v = visitors.find((x) => x.id === line.id);
       const plan = plans.find((p) => p.id === line.id);
@@ -89,38 +90,37 @@ test("every filament's separation flag and turn come from the results object", (
 test("an earlier separation turn separates earlier along the obstacle", () => {
   assert.ok(separationFraction(1, 3) < separationFraction(2, 3));
   assert.ok(separationFraction(2, 3) < separationFraction(3, 3));
-  const body = silhouette(capabilities);
+  const body = silhouette();
   const base = fullSet(rehearsal.before).map((v) => (v.id === "v18" ? { ...v, separation: 1 } : v));
   const late = base.map((v) => (v.id === "v18" ? { ...v, separation: 3 } : v));
   const at = (visitors) => {
     const plans = filamentPlans(visitors, { seed: "tunnel-1" });
     const line = advectAll(plans.filter((p) => p.id === "v18"), body, { seed: "tunnel-1" })[0];
-    return line.xyz[line.sepIndex * 3];
+    return line.xy[line.sepIndex * 2];
   };
   assert.ok(at(base) < at(late));
 });
 
 test("same input gives the same geometry, and the seed moves the lines", () => {
   const visitors = fullSet(rehearsal.before);
-  const body = silhouette(capabilities);
+  const body = silhouette();
   const run = (seed) => advectAll(filamentPlans(visitors, { seed }), body, { seed });
   const a = run("tunnel-1");
   const b = run("tunnel-1");
   assert.equal(a.length, 20);
-  a.forEach((line, i) => assert.deepEqual(Array.from(line.xyz), Array.from(b[i].xyz)));
+  a.forEach((line, i) => assert.deepEqual(Array.from(line.xy), Array.from(b[i].xy)));
   const c = run("another-seed");
-  assert.notDeepEqual(Array.from(a[0].xyz), Array.from(c[0].xyz));
+  assert.notDeepEqual(Array.from(a[0].xy), Array.from(c[0].xy));
 });
 
-test("the scene stays under 8000 vertices and no filament enters the obstacle or leaves the tunnel", () => {
-  const body = silhouette(capabilities);
+test("no filament enters the obstacle or leaves the tunnel", () => {
+  const body = silhouette();
   const lines = advectAll(filamentPlans(fullSet(rehearsal.before), { seed: rehearsal.seed }), body, { seed: rehearsal.seed });
-  assert.equal(lines.length * POINTS_PER_LINE * 2 < 8000, true);
   for (const line of lines) {
     assert.equal(line.points, POINTS_PER_LINE);
     for (let i = 0; i < line.points; i++) {
-      const x = line.xyz[i * 3];
-      const y = line.xyz[i * 3 + 1];
+      const x = line.xy[i * 2];
+      const y = line.xy[i * 2 + 1];
       assert.ok(Number.isFinite(x) && Number.isFinite(y));
       assert.ok(Math.abs(y) <= TUNNEL.halfHeight + 0.05, `${line.id} leaves the tunnel at point ${i}`);
       assert.equal(insidePolygon(body.points.map(([px, py]) => [px * 0.9, py * 0.9]), x, y), false, `${line.id} enters the obstacle`);
@@ -262,7 +262,7 @@ test("tables say what the figures say", () => {
 
 test("the static figures carry no gradient, no system font and one path per filament", () => {
   const visitors = fullSet(rehearsal.before);
-  const body = silhouette(capabilities);
+  const body = silhouette();
   const plans = filamentPlans(visitors, { seed: rehearsal.seed });
   const lines = advectAll(plans, body, { seed: rehearsal.seed });
   for (const orientation of ["horizontal", "vertical"]) {
@@ -275,12 +275,12 @@ test("the static figures carry no gradient, no system font and one path per fila
   assert.match(badge, /Smoke Plate No\. 1/);
 });
 
-test("the code uses no stock three.js look and the page loads nothing from a CDN", () => {
-  const scene = readFileSync(path.join(siteDir, "plate", "scene.js"), "utf8");
-  assert.equal(/MeshStandardMaterial|MeshPhysicalMaterial|OrbitControls|UnrealBloom|GridHelper/.test(scene), false);
-  assert.match(scene, /FOV = 18/);
+test("the page loads nothing from a CDN, ships no 3D engine and uses no stock look", () => {
   const html = readFileSync(path.join(siteDir, "index.html"), "utf8");
   assert.equal(/(src|href)="https?:/.test(html.replace(/https?:\/\/(?:cognizant|github)[^"]*/g, "")), false);
+  assert.equal(/<canvas|three/i.test(html), false);
+  assert.equal(existsSync(path.join(siteDir, "plate", "scene.js")), false);
+  assert.equal(existsSync(path.join(siteDir, "plate", "vendor")), false);
   const css = readFileSync(path.join(siteDir, "styles.css"), "utf8");
   assert.equal(/system-ui|Inter\b|gradient|backdrop-filter|border-radius: *[1-9]/.test(css), false);
   assert.equal(/purple|violet/i.test(css), false);
@@ -311,27 +311,80 @@ test("the cached recorded run is a fresh scripted run, so the page never shows s
   assert.deepEqual(fresh, rehearsal);
 });
 
-test("depth means something: one lane per kind of visitor, and a wake lifts out of its lane toward the viewer", () => {
+test("a failed line leaves the obstacle at the station of its separation turn", () => {
   const visitors = fullSet(rehearsal.before);
-  const body = silhouette(capabilities);
+  const body = silhouette();
   const plans = filamentPlans(visitors, { seed: rehearsal.seed });
   const lines = advectAll(plans, body, { seed: rehearsal.seed });
-  const laneOf = new Map();
-  for (const plan of plans) {
-    if (!laneOf.has(plan.persona)) laneOf.set(plan.persona, []);
-    laneOf.get(plan.persona).push(plan.z);
-  }
-  const centres = [...laneOf.values()].map((zs) => zs.reduce((a, b) => a + b, 0) / zs.length).sort((a, b) => a - b);
-  for (let i = 1; i < centres.length; i++) assert.ok(centres[i] - centres[i - 1] > 0.2);
   let failed = 0;
   lines.forEach((line, i) => {
-    const first = line.xyz[2];
-    const last = line.xyz[(line.points - 1) * 3 + 2];
-    if (line.sepIndex >= 0) {
-      failed++;
-      assert.ok(last - plans[i].z > 0.5, `${line.id} wake does not lift`);
-      assert.ok(Math.abs(line.xyz[line.sepIndex * 3 + 2] - plans[i].z) < 1e-4);
-    } else assert.equal(last, first);
+    if (line.sepIndex < 0) return;
+    failed++;
+    assert.ok(Math.abs(line.xy[line.sepIndex * 2] - stationX(plans[i].separationTurn, plans[i].maxTurns, body)) < 0.12, `${line.id} leaves off its station`);
   });
-  assert.ok(failed > 0);
+  assert.equal(failed, rehearsal.before.counts.fail);
+});
+
+function plateFigure(record, orientation = "horizontal") {
+  const visitors = fullSet(record);
+  const body = silhouette();
+  const plans = filamentPlans(visitors, { seed: rehearsal.seed });
+  const lines = advectAll(plans, body, { seed: rehearsal.seed });
+  return { visitors, svg: figureOneSvg({ body, lines, plans, visitors, orientation, agentName: shortBrand(rehearsal.target.brand), declared: capabilities.length, width: orientation === "vertical" ? 358 : 1200, height: orientation === "vertical" ? 560 : 520 }) };
+}
+
+test("every mark on the hero plate is derived from run data", () => {
+  const { visitors, svg } = plateFigure(rehearsal.before);
+  const counts = rehearsal.before.counts;
+  assert.equal((svg.match(/stroke="#d4574c"/g) || []).length, counts.fail);
+  assert.equal((svg.match(/l4\.5 4\.5l-4\.5 4\.5l-4\.5 -4\.5z/g) || []).length, visitors.filter((v) => v.status === "warn" && v.remarkTurn != null).length);
+  assert.equal((svg.match(/>turn</g) || []).length, 1);
+  for (const turn of [1, 2, 3]) assert.ok(svg.includes(`>${turn}</text>`));
+  assert.equal((svg.match(/>\d\d<\/text>/g) || []).length, 20);
+  assert.ok(svg.includes(`>${capabilities.length} declared actions<`));
+  for (const word of ["Tidewhistle", "Guesthouse", "Assistant"]) assert.ok(svg.includes(word));
+  assert.equal(/Marey|stroke-dasharray/.test(svg), false);
+});
+
+test("a run with no failure draws no red, and a different run draws different marks", () => {
+  const clean = { ...rehearsal.before, visitors: rehearsal.before.visitors.map((v) => ({ ...v, status: "pass", separation: null, remarkTurn: null, findings: [] })) };
+  const { svg } = plateFigure(clean);
+  assert.equal(svg.includes("#d4574c"), false);
+  assert.equal((svg.match(/l4\.5 4\.5/g) || []).length, 0);
+  const failing = plateFigure(rehearsal.before).svg;
+  assert.notEqual(failing, svg);
+});
+
+test("the phone plate runs the flow top to bottom with the turn stations down the left edge", () => {
+  const { svg } = plateFigure(rehearsal.before, "vertical");
+  assert.equal((svg.match(/text-anchor="end">turn</g) || []).length, 1);
+  assert.equal((svg.match(/text-anchor="end">\d</g) || []).length, 3);
+});
+
+test("the tally and the readout say what the records say", () => {
+  const first = rehearsal.before;
+  const empty = tallyOf(null, null);
+  assert.equal(empty.empty, true);
+  const one = tallyOf(first, null);
+  assert.equal(one.figure, String(first.counts.fail));
+  assert.equal(one.total, "of 20");
+  const two = tallyOf(first, rehearsal.after);
+  assert.equal(two.figure, String(rehearsal.after.counts.fail));
+  assert.match(two.detail, new RegExp(`^${first.counts.fail} on the first pass`));
+  assert.match(tallyOf({ visitors: first.visitors.slice(0, 7) }, null).total, /of 7 so far/);
+  assert.match(tallyHtml(one), /tally-n/);
+  const failing = first.visitors.find((v) => v.status === "fail");
+  assert.match(readoutOf(failing), new RegExp(`came apart at turn ${failing.separation}$`));
+  assert.match(readoutOf(visitor({ status: "pass" })), /held$/);
+  assert.equal(shortBrand("Tidewhistle Guesthouse Assistant (flawed copy, wind tunnel demo)"), "Tidewhistle Guesthouse Assistant");
+  assert.equal(shortBrand(null), "Agent under test");
+});
+
+test("the public copy cites no source it has not verified and states the scripted-run disclaimer once", () => {
+  const html = readFileSync(path.join(siteDir, "index.html"), "utf8");
+  const app = readFileSync(path.join(siteDir, "app.js"), "utf8");
+  const exporter = readFileSync(path.join(siteDir, "plate", "export.js"), "utf8");
+  for (const text of [html, app, exporter]) assert.equal(/Marey/i.test(text), false);
+  assert.equal((html.match(/passes the patched copy by construction|says nothing about any model|nothing about any model/g) || []).length, 0);
+  assert.equal((app.match(/says nothing about any model/g) || []).length, 1);
 });

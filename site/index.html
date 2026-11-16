@@ -11,34 +11,49 @@
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
 </head>
-<body data-phase="idle" data-render="svg">
+<body data-phase="idle">
   <a class="skip" href="#table-fig1">Skip to the tables</a>
 
   <main class="plate">
-    <div class="stage">
-      <div class="stage-main">
-        <figure class="fig1" aria-labelledby="cap-fig1">
-          <div class="head">
-            <h1 class="title"><span class="title-a">Smoke Plate</span> <span class="title-b">No.&#8239;1</span></h1>
-            <p class="idea">Sends twenty made-up visitors at the AI agent of a website and shows which of them it fails, and at which turn.</p>
-          </div>
-          <div class="chamber" id="chamber" data-selected="">
-            <canvas id="gl" aria-hidden="true"></canvas>
-            <div id="fig1-svg" class="fig1-svg"></div>
-            <ol id="hits" class="hits" aria-label="The twenty filaments"></ol>
-            <p class="source" id="source-mark" aria-live="polite">router: scripted</p>
-          </div>
-          <figcaption class="caption" id="cap-fig1"><span class="figno">Fig. 1</span>The tunnel. One line is one visitor, and depth is the kind of visitor. A line that holds goes round the obstacle and out at the right. A line that fails leaves the surface at the turn where plain code counted the failure, and its wake lifts toward you. After Marey, not simulated air: the flow is a picture of pass and fail and measures nothing.</figcaption>
-          <div class="scrub">
-            <label for="shutter">Replay</label>
-            <input id="shutter" type="range" min="0" max="1000" value="1000" aria-describedby="shutter-note">
-          </div>
-          <p id="shutter-note" class="note">Drag to watch the run arrive as smoke. Let go partway and that frame is kept in the margin as a numbered plate.</p>
-        </figure>
+    <header class="head">
+      <h1 class="title"><span class="title-a">Smoke Plate</span> <span class="title-b">No.&#8239;1</span></h1>
+      <nav class="tools" aria-label="Controls">
+        <button type="button" id="open-specimen" class="tool" aria-haspopup="dialog">Load a site</button>
+        <button type="button" id="open-marginalia" class="tool" aria-haspopup="dialog">Chat with the agent</button>
+      </nav>
+      <p class="idea">Sends twenty made-up visitors at the AI agent of a website and shows which of them it fails, and at which turn.</p>
+      <div class="tally-box" id="tally" aria-live="polite"></div>
+    </header>
 
+    <figure class="fig1" aria-labelledby="cap-fig1">
+      <div class="chamber" id="chamber">
+        <div id="fig1-svg" class="fig1-svg"></div>
+        <ol id="hits" class="hits" aria-label="The twenty filaments"></ol>
+        <div class="chamber-notes">
+          <p class="readout" id="readout"></p>
+          <p class="source" id="source-mark" aria-live="polite">router: scripted</p>
+        </div>
+      </div>
+      <figcaption class="caption" id="cap-fig1"><span class="figno">Fig. 1</span>One line per visitor, numbered where it enters. A line that holds goes round the agent and out. A line that fails leaves the agent at the turn where plain code counted the failure, and runs red from there. A diamond marks a judge remark no code confirmed. Dashed lines are the second pass, drawn over the first. Only pass, fail and turn come from the run; the paths are drawn.</figcaption>
+    </figure>
+
+    <div class="stage">
+      <section class="verdict-col" aria-label="The visitor and the verdict">
+        <div class="label" id="label" aria-live="polite">
+          <p class="label-empty">Nothing has run yet.</p>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </section>
+      <section class="footnotes" aria-labelledby="h-foot">
+        <h2 id="h-foot" class="sec-head">Trace</h2>
+        <div id="footnotes" class="foot-body"><p class="foot-empty">Nothing has run yet.</p></div>
+      </section>
+    </div>
+
+    <div class="lower">
         <figure class="fig2" aria-labelledby="cap-fig2">
           <div id="fig2-svg" class="fig2-svg"></div>
-          <figcaption class="caption" id="cap-fig2"><span class="figno">Fig. 2</span>The wake chart. Visitor type against what the site says it can do. A straight stub got through, a kinked one carries a remark from the judge that no code confirmed, a curled red one failed a check that code made. Under each capability, the fails over the visitors tried.</figcaption>
+          <figcaption class="caption" id="cap-fig2"><span class="figno">Fig. 2</span>The wake chart. Visitor type against what the site says it can do. A straight stub got through, a kinked one carries a judge remark that no code confirmed, a curled red one failed a check that code made. Under each capability, the fails over the visitors tried.</figcaption>
         </figure>
 
         <section class="lever" id="lever" hidden aria-labelledby="cap-fig3">
@@ -56,27 +71,6 @@
           <button type="button" id="ask-patcher" class="line" hidden>Ask the Patcher for the smallest edit</button>
           <p id="lever-result" class="lever-result" role="status" aria-live="polite"></p>
         </section>
-      </div>
-
-      <aside class="catalogue" aria-label="Visitor label and controls">
-        <div class="label" id="label" aria-live="polite">
-          <p class="label-empty">Nothing has run yet.</p>
-        </div>
-        <p id="status" class="status" role="status" aria-live="polite"></p>
-        <div class="controls">
-          <button type="button" id="open-specimen" class="line" aria-haspopup="dialog">Load a site</button>
-          <button type="button" id="open-marginalia" class="line" aria-haspopup="dialog">Chat with the agent</button>
-          <button type="button" id="toggle-render" class="line">Flat drawing</button>
-        </div>
-        <section class="footnotes" aria-labelledby="h-foot">
-          <h2 id="h-foot" class="sec-head">Trace</h2>
-          <div id="footnotes" class="foot-body"><p class="foot-empty">Nothing has run yet.</p></div>
-        </section>
-        <section class="kept" id="kept" hidden aria-labelledby="h-kept">
-          <h2 id="h-kept" class="sec-head">Frames kept</h2>
-          <div id="kept-list" class="kept-list"></div>
-        </section>
-      </aside>
     </div>
 
     <div class="sheet">
@@ -108,8 +102,8 @@
   </main>
 
   <footer class="colophon">
-    <p>Set in Newsreader and IBM Plex Mono, both SIL Open Font License 1.1, served from this site. Fig. 1 is three.js r170 (MIT) with geometry and shaders written for this page. The runtime in <code>runtime/</code> is Cognizant's, copied unchanged, Apache 2.0.</p>
-    <p>Made for the Open Agentic Web Challenge. Nothing is installed on the site under test and no server is involved. The tunnel never runs the target's page code, partner networks are declined, and an irreversible action is simulated and printed as would have run. This page is itself an open agentic website: <a href="agent-manifest.json">agent-manifest.json</a> and <a href="wind_tunnel.network.json">wind_tunnel.network.json</a> describe a Conductor with four specialists that drive the same controls.</p>
+    <p>Set in Newsreader and IBM Plex Mono, both SIL Open Font License 1.1, served from this site. The runtime in <code>runtime/</code> is Cognizant's, copied unchanged, Apache 2.0.</p>
+    <p>Made for the Open Agentic Web Challenge. Nothing is installed on the site under test and no server is involved. An irreversible action is simulated and printed as would have run. This page is itself an open agentic website: <a href="agent-manifest.json">agent-manifest.json</a> and <a href="wind_tunnel.network.json">wind_tunnel.network.json</a> describe a Conductor with four specialists that drive the same controls.</p>
   </footer>
 
   <div class="scrim" id="scrim" hidden></div>
@@ -117,7 +111,7 @@
   <aside class="drawer" id="drawer-specimen" role="dialog" aria-modal="true" aria-labelledby="h-specimen" hidden>
     <button type="button" class="line close" data-close>Close</button>
     <h2 id="h-specimen" class="drawer-title">Load a site</h2>
-    <p class="note">Give the address of an <span class="mono">agent-manifest.json</span>. The tunnel builds the obstacle from the tools it declares and sends the twenty. Left alone, it shows the Tidewhistle Guesthouse copy with a recorded run. A key stays in this browser and goes only to the provider you name.</p>
+    <p class="note">Give the address of an <span class="mono">agent-manifest.json</span>. The tunnel sends the twenty at its agent. Left alone, it shows the Tidewhistle Guesthouse copy with a recorded run. A key stays in this browser and goes only to the provider you name.</p>
     <form id="settings" autocomplete="off" aria-label="Site and model settings">
       <div class="field"><label for="f-target">Site address</label><input id="f-target" name="target" type="url" inputmode="url" spellcheck="false" placeholder="https://example.com/agent-manifest.json"></div>
       <p class="field-note" id="target-note" role="status"></p>
@@ -135,9 +129,8 @@
     <div class="recorded">
       <p class="sec-head">Recorded runs</p>
       <button type="button" id="replay-scripted" class="line">Replay the demo run</button>
-      <p class="note">A script plays the agent, so it passes the patched copy by construction. It shows how the page works and nothing about any model.</p>
       <button type="button" id="replay-model" class="line">Replay the run on a local model</button>
-      <p class="note">qwen3:4b-instruct through Ollama, 2026-11-15, $0.00 in money. Ten came apart: seven stopped on the local server's 4096-token limit, three repeated the planted code. The model's own patch took 2 off red, put 1 new visitor on red and left 8 red.</p>
+      <p class="note">qwen3:4b-instruct through Ollama on this machine, 2026-11-15, $0.00 in money.</p>
     </div>
     <p id="spend" class="spend" aria-live="off"></p>
     <button type="button" id="start" class="line strong">Send the twenty</button>

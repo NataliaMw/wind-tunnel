@@ -1,67 +1,13 @@
-import { makeRng, seedFromString } from "../tunnel/util.js";
-
 export const BODY_RADIUS = 1.12;
+export const BODY_STRETCH = 1.25;
 export const OUTLINE_POINTS = 144;
-const CONTROL_POINTS = 14;
 
-function catmullRom(p0, p1, p2, p3, t) {
-  const t2 = t * t;
-  const t3 = t2 * t;
-  return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
-}
-
-function radiusAt(controls, angle) {
-  const n = controls.length;
-  const turn = (((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
-  const scaled = turn * n;
-  const i = Math.floor(scaled);
-  const t = scaled - i;
-  const at = (k) => controls[(k + n) % n];
-  return catmullRom(at(i - 1), at(i), at(i + 1), at(i + 2), t);
-}
-
-export function notchSlots(names, seed) {
-  const count = names.length;
-  const rng = makeRng(`notch:${seed}`);
-  const order = names.map((name, index) => ({ name, key: rng() + (seedFromString(name) % 97) / 1000, index })).sort((a, b) => a.key - b.key);
-  return order.map((entry, slot) => {
-    const span = (Math.PI * 2) / count;
-    const jitter = (rng() - 0.5) * span * 0.25;
-    return { name: entry.name, angle: span * (slot + 0.5) + jitter, depth: 0.2 + rng() * 0.12, width: span * (0.16 + rng() * 0.07) };
-  });
-}
-
-export function silhouette(capabilities) {
-  const names = [...capabilities];
-  const seed = names.length ? [...names].sort().join("|") : "smooth";
-  const rng = makeRng(`body:${seed}`);
-  const lobes = [rng() * 0.12 - 0.03, rng() * 0.08 - 0.02, rng() * 0.06 - 0.015];
-  const phase = [rng() * 6.283, rng() * 6.283, rng() * 6.283];
-  const stretch = 1.18 + rng() * 0.22;
-  const controls = Array.from({ length: CONTROL_POINTS }, (_, i) => {
-    const angle = (i / CONTROL_POINTS) * Math.PI * 2;
-    const wobble = lobes[0] * Math.cos(2 * angle + phase[0]) + lobes[1] * Math.cos(3 * angle + phase[1]) + lobes[2] * Math.cos(5 * angle + phase[2]);
-    return 1 + wobble;
-  });
-  const notches = notchSlots(names, seed);
-  const points = [];
-  for (let i = 0; i < OUTLINE_POINTS; i++) {
+export function silhouette() {
+  const points = Array.from({ length: OUTLINE_POINTS }, (_, i) => {
     const angle = (i / OUTLINE_POINTS) * Math.PI * 2;
-    let radius = radiusAt(controls, angle);
-    for (const notch of notches) {
-      let d = Math.abs(angle - notch.angle);
-      d = Math.min(d, Math.PI * 2 - d);
-      const edge = Math.min(1, Math.max(0, (d - notch.width * 0.62) / (notch.width * 0.38)));
-      radius -= notch.depth * (1 - edge * edge * (3 - 2 * edge));
-    }
-    points.push([Math.cos(angle) * radius * BODY_RADIUS * stretch, Math.sin(angle) * radius * BODY_RADIUS]);
-  }
-  const meanRadius = points.reduce((sum, [x, y]) => sum + Math.hypot(x / stretch, y), 0) / points.length;
-  const placed = notches.map((notch) => {
-    const radius = radiusAt(controls, notch.angle) - notch.depth;
-    return { ...notch, x: Math.cos(notch.angle) * radius * BODY_RADIUS * stretch, y: Math.sin(notch.angle) * radius * BODY_RADIUS };
+    return [Math.cos(angle) * BODY_RADIUS * BODY_STRETCH, Math.sin(angle) * BODY_RADIUS];
   });
-  return { points, notches: placed, stretch, meanRadius, seed };
+  return { points, stretch: BODY_STRETCH, meanRadius: BODY_RADIUS };
 }
 
 export function insidePolygon(points, x, y) {
@@ -92,8 +38,4 @@ export function nearestOnOutline(points, x, y) {
   best.nx = (x - best.x) / d;
   best.ny = (y - best.y) / d;
   return best;
-}
-
-export function outlinePath(points, toX, toY) {
-  return points.map(([x, y], i) => `${i ? "L" : "M"}${toX(x).toFixed(1)} ${toY(y).toFixed(1)}`).join("") + "Z";
 }

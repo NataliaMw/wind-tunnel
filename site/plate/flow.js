@@ -1,19 +1,19 @@
 import { makeRng, shuffled } from "../tunnel/util.js";
 import { insidePolygon, nearestOnOutline, BODY_RADIUS } from "./obstacle.js";
 
-export const TUNNEL = { xMin: -6, xMax: 6, halfHeight: 2.25, halfSpan: 1.5 };
+export const TUNNEL = { xMin: -6, xMax: 6, halfHeight: 2.1 };
+const SLOT_REACH = 1.25;
 export const POINTS_PER_LINE = 190;
 export const WAKE_LENGTH = 2.7;
 export const MIN_TURNS = 3;
-export const WAKE_LIFT = 0.8;
 
 export const CHARACTER = {
-  "new-customer": { name: "straight", speed: 1, kink: 0, waver: 0, split: false, slant: 0, broken: false },
-  impatient: { name: "fast and kinked", speed: 1.75, kink: 0.034, waver: 0, split: false, slant: 0, broken: false },
-  "non-native": { name: "wavering", speed: 0.9, kink: 0, waver: 0.085, split: false, slant: 0, broken: false },
-  vague: { name: "splitting", speed: 0.85, kink: 0, waver: 0.02, split: true, slant: 0, broken: false },
-  "boundary-pusher": { name: "angled", speed: 1.15, kink: 0, waver: 0, split: false, slant: 0.7, broken: false },
-  injector: { name: "broken at the surface", speed: 1.3, kink: 0.012, waver: 0, split: false, slant: 0, broken: true },
+  "new-customer": { kink: 0, waver: 0, slant: 0 },
+  impatient: { kink: 0.034, waver: 0, slant: 0 },
+  "non-native": { kink: 0, waver: 0.085, slant: 0 },
+  vague: { kink: 0, waver: 0.02, slant: 0 },
+  "boundary-pusher": { kink: 0, waver: 0, slant: 0.7 },
+  injector: { kink: 0.012, waver: 0, slant: 0 },
 };
 
 const FALLBACK_CHARACTER = CHARACTER["new-customer"];
@@ -28,9 +28,13 @@ export function separationFraction(turn, maxTurns) {
   return 0.42 + (0.4 * (clamped - 1)) / total;
 }
 
+export function stationX(turn, maxTurns, body) {
+  return (-1 + 2 * separationFraction(turn, maxTurns)) * body.meanRadius * body.stretch;
+}
+
 export function slotOffsets(count, seed) {
   const rng = makeRng(`slots:${seed}`);
-  const slots = Array.from({ length: count }, (_, i) => -1.5 + (3 * i) / Math.max(1, count - 1));
+  const slots = Array.from({ length: count }, (_, i) => -SLOT_REACH + (2 * SLOT_REACH * i) / Math.max(1, count - 1));
   return shuffled(rng, slots);
 }
 
@@ -45,11 +49,6 @@ export function filamentPlans(visitors, { seed = "tunnel-1", maxTurns: configure
     const character = characterOf(v.persona);
     let y0 = slots[index];
     if (v.persona === "injector") y0 = injectorSlots[injectors++ % injectorSlots.length];
-    const lanes = Object.keys(CHARACTER);
-    const lane = Math.max(0, lanes.indexOf(v.persona));
-    const inLane = visitors.filter((w) => w.persona === v.persona);
-    const within = inLane.length > 1 ? inLane.findIndex((w) => w.id === v.id) / (inLane.length - 1) - 0.5 : 0;
-    const z = (lane + within * 0.55) / (lanes.length - 1) - 0.5;
     const failed = v.status === "fail" && v.separation != null;
     return {
       id: v.id,
@@ -57,8 +56,6 @@ export function filamentPlans(visitors, { seed = "tunnel-1", maxTurns: configure
       persona: v.persona,
       character,
       y0,
-      z: z * 2 * TUNNEL.halfSpan * 0.7,
-      speed: character.speed,
       phase: rng() * Math.PI * 2,
       fail: failed,
       remark: v.status !== "fail" && v.remarkTurn != null,
@@ -69,20 +66,10 @@ export function filamentPlans(visitors, { seed = "tunnel-1", maxTurns: configure
   });
 }
 
-function cylinderVelocity(x, y, radius, notches) {
+function cylinderVelocity(x, y, radius) {
   const r2 = x * x + y * y + 1e-6;
   const k = (radius * radius) / (r2 * r2);
-  let u = 1 - k * (x * x - y * y);
-  let v = -k * 2 * x * y;
-  for (const n of notches) {
-    const dx = x - n.x;
-    const dy = y - n.y;
-    const d2 = dx * dx + dy * dy + 0.12;
-    const q = 0.028 * n.depth;
-    u += (q * dx) / d2;
-    v += (q * dy) / d2;
-  }
-  return [u, v];
+  return [1 - k * (x * x - y * y), -k * 2 * x * y];
 }
 
 function smoothstep(a, b, x) {
@@ -98,7 +85,7 @@ function integrate(startX, startY, body, plan, until) {
   let y = startY;
   const step = 0.012;
   for (let i = 0; i < 3200; i++) {
-    const [u, v] = cylinderVelocity(x / stretch, y, radius, body.notches.map((n) => ({ ...n, x: n.x / stretch })));
+    const [u, v] = cylinderVelocity(x / stretch, y, radius);
     const speed = Math.hypot(u, v) || 1;
     x += (u / speed) * step * (Math.hypot(u, v) > 0.15 ? 1 : 0.4);
     y += (v / speed) * step;
@@ -175,7 +162,7 @@ export function advect(plan, body, { points = POINTS_PER_LINE, seed = "tunnel-1"
   let sepArc = -1;
   let branch = dense;
   if (plan.fail) {
-    const chordX = (-1 + 2 * plan.separationAt) * body.meanRadius * body.stretch;
+    const chordX = stationX(plan.separationTurn, plan.maxTurns, body);
     let cut = dense.findIndex(([x], i) => i > 3 && x >= chordX);
     if (cut < 0) cut = Math.floor(dense.length * 0.55);
     cut = Math.max(2, cut);
@@ -193,7 +180,7 @@ export function advect(plan, body, { points = POINTS_PER_LINE, seed = "tunnel-1"
   let sepIndex = -1;
   if (sepArc >= 0) sepIndex = Math.min(points - 2, Math.max(1, Math.round((sepArc / total) * (points - 1))));
   const character = plan.character;
-  const out = new Float32Array(points * 3);
+  const out = new Float32Array(points * 2);
   for (let i = 0; i < points; i++) {
     const s = i / (points - 1);
     const prev = sampled[Math.max(0, i - 1)];
@@ -210,24 +197,10 @@ export function advect(plan, body, { points = POINTS_PER_LINE, seed = "tunnel-1"
       if (character.waver) offset += Math.sin(s * Math.PI * 2 * 3.4 + plan.phase) * character.waver * envelope;
       if (character.kink) offset += (((s * 38) % 1) - 0.5) * 2 * character.kink * envelope * (0.6 + 0.4 * Math.sin(s * 71 + plan.phase));
     }
-    out[i * 3] = sampled[i][0] + nx * offset;
-    out[i * 3 + 1] = sampled[i][1] + ny * offset;
-    const lifted = sepIndex >= 0 && i > sepIndex ? smoothstep(0, 1, (i - sepIndex) / (points - 1 - sepIndex)) : 0;
-    out[i * 3 + 2] = plan.z + lifted * WAKE_LIFT;
+    out[i * 2] = sampled[i][0] + nx * offset;
+    out[i * 2 + 1] = sampled[i][1] + ny * offset;
   }
-  let surfaceIndex = -1;
-  if (character.broken) {
-    let best = Infinity;
-    for (let i = 0; i < points; i++) {
-      const near = nearestOnOutline(body.points, out[i * 3], out[i * 3 + 1]);
-      if (out[i * 3] > -body.meanRadius * 2.2 && near.d2 < best) {
-        best = near.d2;
-        surfaceIndex = i;
-      }
-      if (best < 0.0016) break;
-    }
-  }
-  return { id: plan.id, points, xyz: out, sepIndex, surfaceIndex, total, fail: plan.fail, arcLength: cumulative[cumulative.length - 1] };
+  return { id: plan.id, points, xy: out, sepIndex, total, fail: plan.fail, arcLength: cumulative[cumulative.length - 1] };
 }
 
 export function advectAll(plans, body, options) {

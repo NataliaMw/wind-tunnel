@@ -53,3 +53,8 @@ export function spendLine(spend) {
 export function turnWord(turn) {
   return Number.isFinite(turn) && turn > 0 ? `turn ${fmtCount(turn)}` : "none";
 }
+
+export function shortBrand(brand, fallback = "Agent under test") {
+  const name = plain(brand).replace(/\s*\([^)]*\)\s*$/, "").trim();
+  return name || fallback;
+}

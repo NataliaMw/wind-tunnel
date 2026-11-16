@@ -1,36 +1,34 @@
-# Art direction: Marey Plate
+# Art direction: Smoke Plate
 
-The product on screen is titled "Smoke Plate No. 1". The repository and project keep the name `cognizant-wind-tunnel`. This replaces the earlier Trama direction (toquilla weave), whose screenshots are kept in `docs/review/trama-round-1/` for comparison.
+The product on screen is titled "Smoke Plate No. 1". The repository and project keep the name `cognizant-wind-tunnel`.
 
 ## Craft source
 
-Scientific plate printing: Etienne-Jules Marey's 1899 to 1901 smoke-tunnel plates and NACA report plates. Dark ground, thin pale filaments, numbered figures, tick-ruled axes, station marks, a plate number in the corner. Printed as a two-ink press look: paper, one ink, one spot colour. Museum object labels supply the voice of the visitor captions.
+Scientific plate printing in general: a dark ground, thin pale filaments, numbered inlets, a plate number. Printed as a two-ink look: paper, one ink, one spot colour. Museum object labels supply the voice of the visitor captions.
 
-Rejected: a logbook plus pencil layer (a second metaphor on the first) and the toquilla weave (a costume: tunnel, loom and hat are three metaphors, and the weave hides who failed behind an over and under pattern). Two details are borrowed: from the logbook idea, each visitor has a stored persona line and each filament carries a tag, "code decided" or "model remarked, quote checked"; from the weave, a small woven swatch derived from the report hash, and defect density per capability printed under Fig. 2.
+[NATALIA: an earlier draft named Etienne-Jules Marey's smoke plates as the model. The references came from exhibition pages and summaries only and nobody has viewed the original plates, so no public copy, export or report cites Marey. Name a source only after you have looked.]
 
-[NATALIA: look at the Marey plates and confirm.] The Marey references come from exhibition pages and summaries only. Nobody has viewed the original plate images. The plate carries the caption "after Marey, not simulated air" (Fig. 1 caption, export, SVG). Remove or keep it only after you have looked, and do not cite Marey as a source in any public copy before that.
+## What changed in round 4
 
-## The page
+A blind design review said the flat plate paired with the visitor verdict was the only place the page had a thesis, and that the 3D added drama and no information. So:
 
-One printed plate, not a form. No numbered flow, no header band, no card grid. The title is huge italic Newsreader and crops off the left edge. Fig. 1 takes 8 of 12 columns and bleeds left. A narrow catalogue column on the right holds the idea in one sentence, the museum label, the controls and the footnote trace. Controls are single lines of text with an underline rule and a small square tick in the margin. Settings live in a drawer headed "Load a specimen". The Conductor chat is a drawer called "Marginalia" around the runtime widget.
+- The flat SVG plate is the hero, full width at desktop and phone size, with the verdict directly under it.
+- The WebGL scene, three.js, the replay scrubber and the kept frames are gone. A 3D view stays out unless it can show something the plate cannot, and none was found.
+- The gear-shaped obstacle is a plain ellipse. It does not depend on the target. It is labelled with the agent's name and the number of actions it declares, both read from the loaded manifest.
+- The made-up station ruler is gone. The three marks along the base are the turns, placed by the same function that places each line's separation, so a red line leaves at the tick of the turn code counted its failure.
+- The title is ink on paper and sits fully on the page. The controls are one segmented pair. The trace column is no longer clipped.
 
-## Fig. 1, the tunnel (WebGL)
+## Fig. 1, the tunnel (SVG)
 
-three.js r170 vendored in `site/plate/vendor/` (released Dec 2024), no CDN, no OrbitControls. One fixed perspective camera at an 18 degree FOV, slightly above and to the side. All code is in `site/plate/scene.js`.
+Every mark comes from the run: one line per visitor, a red wake from the separation point of a visitor whose code check failed, a diamond on a line that carries a judge remark no code confirmed, dashed lines for the second pass over the first, the count above the plate, the visitor readout, the source mark. Only status, separation turn and remark are data; the path of each line is drawn by `site/plate/flow.js` (freestream past a cylinder, a kink or waver per kind of visitor, a spiral wake) and is not a measurement. The caption says so once.
 
-- Enclosure: custom BufferGeometry edges as LineSegments with a screen-space dash ShaderMaterial. Floor and back wall are painted textures with tick marks, station numbers and a y ruler, in her palette.
-- Obstacle: ExtrudeGeometry from a closed spline outline built from the loaded target's tool names, one flat-bottomed notch per declared tool (`site/plate/obstacle.js`). Unlit custom ShaderMaterial with a two-step ramp, hand-set light direction, paper grain and hatching on the shaded side. No MeshStandardMaterial anywhere.
-- Smoke: 20 ribbon meshes, one draw call each, 190 points per line, 380 vertices per ribbon, 7,600 in all. Points are advected on the CPU through a deterministic flow field (`site/plate/flow.js`): freestream plus a cylinder doublet and a small source term per notch, seeded by the run seed. A failed filament leaves its streamline at the separation point and curls into a wake. The vertex shader tapers width in screen space. The fragment shader uses hash grain so the line reads printed.
-- Line character per visitor type: new customer straight; impatient fast, thin and kinked; non-native speaker wavering; vague splits in two; boundary pusher enters at an angle; prompt injector runs at the surface and is drawn broken there.
-- Finish: two render passes (ink layer and spot layer) composited with a 1.9 px misregistration offset and one paper-grain pass. No bloom, no glow, no blur.
-- Camera: fixed, with one 700 ms dolly to the separation point when a filament is pinned. At phone width the whole scene rotates so the flow runs top to bottom.
-- Fallback: a static SVG of Fig. 1 and Fig. 2 from the same results serves reduced motion, no WebGL, the exported plate and the badge. Every figure has a table. Render is paused off screen.
+Separation point: the first turn at which a plain-code check failed. A judge remark alone never separates a line: the product rule is that a model verdict never fails a visitor.
 
-Separation point: the first turn at which a plain-code check failed. The plate does not separate a line on a judge remark alone, which differs from the brief's "or the quote-checked judge finding": the product rule is that a model verdict never fails a visitor, and the interface shows it. A judge-only remark draws a small diamond on the line and the tag "model remarked, quote checked". The separation turn moves the separation along the obstacle: turn 1 separates earlier than turn 3.
+At phone width the whole plate turns so the flow runs top to bottom and the chamber is taller than the screen.
 
 ## Fig. 2 and Fig. 3
 
-Fig. 2, the wake chart: visitor type down, capability across, one short stub per cell (straight, kinked, or curled with a red hook), fails over tried printed beneath each column. Empty cells print a dot. Fig. 3 is the lever: the Patcher's edit as rule text, a slider on the plate edge, and on release the same 20 run again over the first pass in dashed ghost lines. Fixed lines lose their red, a regression draws a new red wake that is never erased, and the result line reads, for example, "Separation moved from turn 1 to none for 4 visitors; no new wake." A surviving fail carries "I would rather show you the one that is still red."
+Fig. 2, the wake chart: visitor type down, capability across, one short stub per cell (straight, kinked, or curled with a red hook), fails over tried printed beneath each column. Fig. 3 is the lever: the Patcher's edit as rule text, a slider, and on release the same 20 run again over the first pass in dashed lines. A surviving fail carries "I would rather show you the one that is still red."
 
 ## Palette (read from `opportunities/ai-for-impact-2026/vado/template.html`)
 
@@ -59,4 +57,4 @@ Specific nouns, uneven sentence lengths, one sentence of the idea, no slogans. C
 
 ## Honesty marks
 
-The run source is printed on the plate ("router: scripted" or "model: <name>"). The scripted run passes the patched copy by construction and is never presented as evidence. The visitor persona lines are invented. The flow is an illustration after Marey, not simulated air.
+The run source is printed on the plate ("router: scripted" or "model: <name>"). The scripted run passes the patched copy by construction; the page says so once, in the status line, and never presents it as evidence. The visitor persona lines are invented.

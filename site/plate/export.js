@@ -29,7 +29,7 @@ export function buildPlateReport({ router, seed, target, before, after, patch, c
     comparison: comparison ? { fixed: comparison.fixed, regressed: comparison.regressed, stillRed: comparison.stillRed, line: comparison.line } : null,
     reportSha256: reportHash,
     swatchRecipe: HASH_RECIPE,
-    note: "The flow drawn on the plate is an illustration of pass and fail after Marey, not simulated air and not a measurement.",
+    note: "Only pass, fail and the turn of separation on the plate come from the run. The paths are drawn, not measured.",
   };
 }
 
@@ -37,10 +37,10 @@ function nest(svg, x, y, width, height) {
   return svg.replace("<svg ", `<svg x="${x}" y="${y}" width="${width}" height="${height}" `);
 }
 
-export function plateSvgDocument({ body, before, after, chart, mark, hash, record, runLabel, figureOne, figureTwo, badge, set }) {
+export function plateSvgDocument({ body, agentName, declared, before, after, chart, mark, hash, record, runLabel, figureOne, figureTwo, badge }) {
   const width = 1200;
   const oneH = 560;
-  const one = figureOne({ body, lines: before.lines, plans: before.plans, visitors: before.visitors, ghost: after ? { lines: after.lines, visitors: after.visitors } : null, orientation: "horizontal", mark, width, height: oneH });
+  const one = figureOne({ body, agentName, declared, lines: before.lines, plans: before.plans, visitors: before.visitors, ghost: after ? { lines: after.lines, visitors: after.visitors } : null, orientation: "horizontal", mark, width, height: oneH });
   const two = figureTwo({ chart, width: 1000, orientation: "horizontal", runLabel });
   const twoHeight = 118 + chart.rows.length * 50 + 74;
   const top = 96;
@@ -53,7 +53,7 @@ export function plateSvgDocument({ body, before, after, chart, mark, hash, recor
 ${nest(one, 0, top, width, oneH)}
 ${nest(two, 24, top + oneH + 30, 1000, twoHeight)}
 ${nest(bad, 24, top + oneH + 30 + twoHeight + 24, 340, 190)}
-<text x="400" y="${top + oneH + 30 + twoHeight + 60}" font-family="${SERIF}" font-style="italic" font-size="15" fill="${PALETTE.ink}">After Marey, not simulated air. The flow is an illustration of pass and fail, not a measurement.</text>
+<text x="400" y="${top + oneH + 30 + twoHeight + 60}" font-family="${SERIF}" font-style="italic" font-size="15" fill="${PALETTE.ink}">Only pass, fail and the turn of separation come from the run. The paths are drawn.</text>
 </svg>`;
 }
 
