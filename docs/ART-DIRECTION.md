@@ -1,12 +1,12 @@
 # Art direction: Smoke Plate
 
-The product on screen is titled "Smoke Plate No. 1". The repository and project keep the name `cognizant-wind-tunnel`.
+The product on screen is titled "Smoke Plate No. 1". The repository is `wind-tunnel`.
 
 ## Craft source
 
 Scientific plate printing in general: a dark ground, thin pale filaments, numbered inlets, a plate number. Printed as a two-ink look: paper, one ink, one spot colour. Museum object labels supply the voice of the visitor captions.
 
-[NATALIA: an earlier draft named Etienne-Jules Marey's smoke plates as the model. The references came from exhibition pages and summaries only and nobody has viewed the original plates, so no public copy, export or report cites Marey. Name a source only after you have looked.]
+No source is cited by name: the plates were never viewed first-hand, so no copy, export or report cites one.
 
 ## What changed in round 4
 
@@ -49,7 +49,7 @@ Contrast ratios (WCAG, computed): ink on paper 10.94; muted on paper 5.13; blue 
 
 ## Type
 
-Newsreader (Production Type) for someone speaking, IBM Plex Mono for data. Both SIL OFL 1.1, self-hosted as woff2 in `site/fonts/` with licence texts and `FONTS.md` (sources and hashes verified against the npm packages). No Inter, no system-ui. Title is clamp(56px, 11vw, 120px) italic, oldstyle figures in prose, tabular in data, ragged right, hanging punctuation where supported. The two critical files are preloaded and `font-display: swap` is set. A Georgia-based fallback face with size adjust exists, but I did not measure the layout shift against the real font: [NATALIA: check the swap by eye on a slow connection].
+Newsreader (Production Type) for someone speaking, IBM Plex Mono for data. Both SIL OFL 1.1, self-hosted as woff2 in `site/fonts/` with licence texts and `FONTS.md` (sources and hashes verified against the npm packages). No Inter, no system-ui. Title is clamp(56px, 11vw, 120px) italic, oldstyle figures in prose, tabular in data, ragged right, hanging punctuation where supported. The two critical files are preloaded and `font-display: swap` is set. A Georgia-based fallback face with size adjust exists, but the layout shift against the real font has not been measured.
 
 ## Writing
 
