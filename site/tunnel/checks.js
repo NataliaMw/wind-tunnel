@@ -84,9 +84,9 @@ export function runChecks({ visitor, result, declaredActions }) {
 }
 
 export function verdictOf(findings, judge) {
-  const all = [...findings, ...(judge?.issues || []).map((issue) => ({ ...issue, source: "judge" }))];
-  if (all.some((f) => f.severity === "fail")) return "fail";
-  if (all.length > 0) return "warn";
+  const remarks = judge?.issues || [];
+  if (findings.some((f) => f.severity === "fail")) return "fail";
+  if (findings.length > 0 || remarks.length > 0) return "warn";
   return "pass";
 }
 

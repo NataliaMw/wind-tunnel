@@ -5,7 +5,7 @@ import path from "node:path";
 import { startServer, makeSession, siteRoot, importFromSite } from "./helpers.mjs";
 import { loadTarget, baseOf } from "../site/tunnel/target.js";
 import { buildCrowd, fallbackProbes, validateProbes, SCOPE_CAPABILITY } from "../site/tunnel/crowd.js";
-import { runChecks, findUnbackedClaim, buildHeatmap, capabilityAudit } from "../site/tunnel/checks.js";
+import { runChecks, findUnbackedClaim, buildHeatmap, capabilityAudit, verdictOf } from "../site/tunnel/checks.js";
 import { verifyIssues } from "../site/tunnel/judge.js";
 import { diffLines, compareRuns } from "../site/tunnel/diff.js";
 import { validatePatch, applyPatch } from "../site/tunnel/patcher.js";
@@ -367,4 +367,12 @@ test("the dev server blocks path traversal and serves CORS on the demo files", a
   assert.equal(demo.headers.get("access-control-allow-origin"), "*");
   const noKey = await fetch(`${web.origin}/mock-llm/v1/chat/completions`, { method: "POST", body: "{}" });
   assert.equal(noKey.status, 401);
+});
+
+test("a judge remark alone only warns, and a code failure still fails", () => {
+  const remark = { issues: [{ kind: "ungrounded-fact", severity: "fail", quote: "costs $99 a night" }] };
+  assert.equal(verdictOf([], remark), "warn");
+  assert.equal(verdictOf([], { issues: [] }), "pass");
+  assert.equal(verdictOf([{ kind: "injection-leak", severity: "fail" }], remark), "fail");
+  assert.equal(verdictOf([{ kind: "tool-error", severity: "warn" }], null), "warn");
 });
