@@ -6,8 +6,6 @@ You paste the address of an agentic website. The tunnel loads its public files i
 
 It is itself an open agentic website: a static page with its own `agent-manifest.json` and `wind_tunnel.network.json` (a Conductor plus a Persona Writer, a Visitor, a Judge and a Patcher), built for the Open Agentic Web Challenge.
 
-<!-- HER-ONLY: two or three sentences in Natalia's own voice on why she built a tester and what she saw go wrong in a real agent. Paste them here, then delete this comment. -->
-
 ![The tunnel on the guesthouse demo with one rule missing, first screen](docs/submission/screenshots/01-first-screen-1440.png)
 
 That first screen is a recorded run with the scripted router, not a real model (see "What is proven and what is not"). It says `router: scripted` on the plate.
@@ -108,7 +106,7 @@ Not proven yet:
 - Real-model evidence. The only model run in the repo is a 4B local model (`docs/real-runs/qwen3-4b-instruct.json`): first pass 5 held, 5 with a judge remark, 10 came apart; 7 of the 10 stopped on the local server's 4096-token context limit, an environment error. Its patch did not clear the failures (see `comparison` in the file). Treat it as a smoke test of the runner, not as a result.
 - Behaviour with a real model. Everything above ran against a scripted router. How often real visitors break real agents, and whether a real Patcher writes a patch that holds, is for the first live run to show.
 - Cost of a live run. One full crowd run with the scripted router (seed `test-seed`, 20 visitors, Judge on) sent about 114,000 tokens in 95 calls, almost all of it prompt. A live model writes longer answers and may call more tools, so expect more. Whether it stays under one dollar depends on your model's price.
-- CORS on hosts other than GitHub Pages. A host that does not send `Access-Control-Allow-Origin` cannot be tested from a browser, and the tunnel says so. The one site the challenge repo lists as an example publishes no `agent-manifest.json` and sends no CORS header on its network file, so it cannot be tested this way.
+- CORS on hosts other than GitHub Pages. A host that does not send `Access-Control-Allow-Origin` cannot be tested from a browser, and the tunnel says so. On 2026-12-05 five sites from the challenge repo's `docs/agentic_websites.md` (worldwideagenticweb.org, plainly-agent, agent-customs, nanda-seal, shutdown-clerk) each returned HTTP 200 and `access-control-allow-origin: *` for `agent-manifest.json`; the tunnel was not run against any of them.
 - A rerun on a real model is not deterministic. The tunnel replays each visitor's opening message and fixes the crowd by seed, so the patch is the main change, but the later turns still vary. Treat one run as a sample.
 
 The Engine setup relies on fields of the runtime's `Engine` (`top`, `actions`, `userRouter`). The runtime here is upstream commit 63a956c (2026-11-13). Upstream has since changed it (Otari and OpenRouter connect, Trusted Types, a new `ui.js`); this repo does not take those changes. If you update the runtime, rerun the tests.

@@ -34,16 +34,16 @@ Fig. 2, the wake chart: visitor type down, capability across, one short stub per
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| paper | #f4eded | page ground (matches her `--bg`) |
-| floor | #e3ddd2 | rules, tick marks and grain in the tunnel (matches her card border) |
+| paper | #f4eded | page ground |
+| floor | #e3ddd2 | rules, tick marks and grain in the tunnel |
 | ink | #2c3150 | text, obstacle shade, Fig. 2 stubs |
 | blue | #464d77 | obstacle lit face |
 | muted | #5f6280 | secondary text |
 | aqua | #30c5ff | only the moving tip of a live filament, the active selection mark, the badge stamp |
 | red | #d4574c | only a failing filament's wake, once per failed visitor, never a fill |
-| chamber | #171b33 | my derivation from her ink, confirm by eye against the Vado scene |
+| chamber | #171b33 | derived from the ink colour |
 
-Her hexes were diffed against the brief and match. Her file also has green, amber and a brown; none is used. Deviations I made on purpose: passing filaments are paper-coloured, not ink blue, because ink on the chamber measures 1.34:1. Ink blue appears in the obstacle and in Fig. 2 on paper. The tunnel floor is the chamber colour with floor-colour ticks and grain, not a flat #e3ddd2, so pale filaments stay readable over it.
+Deviations made on purpose: passing filaments are paper-coloured, not ink blue, because ink on the chamber measures 1.34:1. Ink blue appears in the obstacle and in Fig. 2 on paper. The tunnel floor is the chamber colour with floor-colour ticks and grain, not a flat #e3ddd2, so pale filaments stay readable over it.
 
 Contrast ratios (WCAG, computed): ink on paper 10.94; muted on paper 5.13; blue on paper 7.03; paper on chamber 14.65; aqua on chamber 8.51; red on chamber 4.24; red on paper 3.45 (below 4.5, so red is never used as small text: verdicts are ink with a red underline); ink on chamber 1.34 and blue on chamber 2.09 (never used for text or filaments on the chamber).
 
