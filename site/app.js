@@ -10,6 +10,7 @@ import { wakeChart } from "./plate/wake.js";
 import { figureOneSvg, figureOneLayout, figureTwoSvg, pickSvg, badgeSvg } from "./plate/svg.js";
 import { reportHash, swatchSvg } from "./plate/swatch.js";
 import { compareRecords, standingCaption, visitorDelta, STILL_RED } from "./plate/compare.js";
+import { dryRunNote, modelRunNote, liveNote } from "./plate/honesty.js";
 import { labelHtml, footnotesHtml, obstacleNote, readoutOf } from "./plate/captions.js";
 import { tallyOf, tallyHtml } from "./plate/tally.js";
 import { visitorsTable, wakeTable } from "./plate/tables.js";
@@ -247,6 +248,24 @@ function renderHits() {
 
 function renderSource() {
   $("#source-mark").textContent = sourceMark();
+  renderHonesty();
+}
+
+function honestyNote() {
+  if (S.mode === "live") return liveNote(plain(S.router.label, "unnamed"));
+  return S.router.kind === "scripted" ? dryRunNote(S.source) : modelRunNote(S.source);
+}
+
+function renderHonesty() {
+  if (!S.source && S.mode !== "live") return;
+  const note = honestyNote();
+  const box = $("#honesty");
+  box.dataset.kind = note.kind;
+  $("#honesty-label").textContent = note.label;
+  $("#honesty-text").textContent = note.text;
+  const swap = $("#honesty-switch");
+  swap.hidden = !note.switchLabel;
+  swap.textContent = note.switchLabel;
 }
 
 function renderLever() {
@@ -541,7 +560,7 @@ function loadRecorded(source = recorded) {
   document.body.dataset.phase = "first";
   refresh();
   if (source.router.kind === "scripted") say("A script played the agent in this run. It shows how the page works and says nothing about any model.");
-  else say(`Recorded run on ${sourceMark()}. Seven of the ten that came apart stopped on the local server's 4096-token limit, not on the agent. Read a line's trace before you trust it.`);
+  else say(`Recorded run on ${sourceMark()}. Read a line's trace before you trust it.`);
 }
 
 async function onSend() {
@@ -631,6 +650,9 @@ function wireSession() {
 function wireSettings() {
   $("#start").addEventListener("click", onSend);
   $("#ask-patcher").addEventListener("click", onAskPatcher);
+  $("#honesty-switch").addEventListener("click", () => {
+    loadRecorded(S.router.kind === "scripted" ? recordedModel : recorded);
+  });
   $("#replay-scripted").addEventListener("click", () => {
     closeDrawer(false);
     loadRecorded(recorded);

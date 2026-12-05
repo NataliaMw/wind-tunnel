@@ -60,6 +60,7 @@
   "actions": {
     "version": 1,
     "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "load_target",
       "get_status",

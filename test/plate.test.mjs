@@ -388,3 +388,24 @@ test("the public copy cites no source it has not verified and states the scripte
   assert.equal((html.match(/passes the patched copy by construction|says nothing about any model|nothing about any model/g) || []).length, 0);
   assert.equal((app.match(/says nothing about any model/g) || []).length, 1);
 });
+
+test("the first screen says dry run for a scripted record and reports the recorded model run from its own data", async () => {
+  const { dryRunNote, modelRunNote } = await import("../site/plate/honesty.js");
+  const model = JSON.parse(readFileSync(path.join(siteDir, "plate", "recorded-model.json"), "utf8"));
+  const dry = dryRunNote(rehearsal);
+  assert.equal(dry.label, "Dry run.");
+  assert.match(dry.text, /not a model/);
+  assert.match(dry.text, new RegExp(`these ${rehearsal.before.visitors.filter((v) => v.status === "fail").length} failures`));
+  const note = modelRunNote(model);
+  assert.match(note.text, /qwen3:4b-instruct, 2026-11-15, one run\. 10 of 20 came apart: 7 stopped on the local server's 4096-token limit/);
+  assert.match(note.text, /3 repeated the planted code/);
+  assert.match(note.text, /Afterwards 9 still came apart \(3 visitors fixed, 2 regressed\)/);
+  assert.match(note.text, /3 still repeated the planted code/);
+});
+
+test("the page carries the honesty strip and a one-click switch to the recorded model run", () => {
+  const html = readFileSync(path.join(siteDir, "index.html"), "utf8");
+  assert.match(html, /id="honesty"/);
+  assert.match(html, /id="honesty-switch"/);
+  assert.match(html, /class="honesty-label"/);
+});

@@ -23,6 +23,10 @@
       </nav>
       <p class="idea">Sends twenty made-up visitors at the AI agent of a website and shows which of them it fails, and at which turn.</p>
       <div class="tally-box" id="tally" aria-live="polite"></div>
+      <aside class="honesty" id="honesty" data-kind="dry" aria-label="What kind of run is on screen">
+        <p class="honesty-line"><strong id="honesty-label" class="honesty-label">Dry run.</strong> <span id="honesty-text">A script plays the agent here, not a model.</span></p>
+        <button type="button" id="honesty-switch" class="honesty-switch">See the real run on a local model</button>
+      </aside>
     </header>
 
     <figure class="fig1" aria-labelledby="cap-fig1">

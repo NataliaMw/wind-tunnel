@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "wind_tunnel",
+      "front_man": "conductor",
+      "aliases": [
+        "wind_tunnel",
+        "conductor"
+      ],
+      "url": "wind_tunnel"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -2,7 +2,7 @@
   "metadata": {
     "description": "Paste the address of an agentic website. The tunnel sends 20 synthetic visitors at it, shows who broke what, proposes a patch and runs them again.",
     "sample_queries": [
-      "Test https://example.org/agent-manifest.json",
+      "Test the guesthouse demo.",
       "Run the crowd on the site I just loaded.",
       "Fix what failed and run the same visitors again.",
       "Export the report."
