@@ -21,7 +21,7 @@ Live site: https://nataliamw.github.io/wind-tunnel/
 | Interface to interact with the network | The plate page (`site/index.html`, `site/app.js`) and the Conductor chat in the Marginalia drawer, with the actions in `site/site-actions.js`. |
 | Optional LLM and key interface | A provider base URL for any OpenAI-compatible API, a model name and a key. The key stays in tab memory. |
 | Interacts with other agentic sites | It fetches and tests another site's manifest and network. Its own manifest sets `peer_policy` to closed, so it neither calls nor is called as a partner. |
-| Technological Implementation | Every visitor is a runtime `Engine` with its own `TraceBus`, run headless. Targets are loaded through `parseHocon`, `AgentNetwork` and `validateNetwork`. Plain code decides failures, and the Judge may only quote. 53 tests. |
+| Technological Implementation | Every visitor is a runtime `Engine` with its own `TraceBus`, run headless. Targets are loaded through `parseHocon`, `AgentNetwork` and `validateNetwork`. Plain code decides failures, and the Judge may only quote. 55 tests. |
 | Design | One plate, one palette, two fonts, a table behind every figure, a phone layout. See `docs/ART-DIRECTION.md`. |
 | Potential Impact | For people publishing their first agentic site: no install, no SDK, no cooperation from the site under test. |
 | Quality of the Idea | A synthetic-visitor tester with patch and rerun, working on public static files in a browser tab. |
@@ -74,7 +74,7 @@ Partner networks a target calls are not contacted. The tunnel declines them and 
 - Target loading goes through the runtime's own `parseHocon`, `AgentNetwork` and `validateNetwork`. A target that fails validation is refused with the validator's reasons.
 - Each visitor gets its own runtime `Engine` and `TraceBus`. The Engine runs headless: the tunnel fills in the loaded network, a stub action registry and the router itself, and never calls `loadTop` or `mountApp`.
 - Model calls go through the runtime's `LlmClient` (wrapped to count tokens), so the target's agents run exactly as the runtime would run them.
-- The tunnel's own network is HOCON compiled to JSON by `npm run build:network`, and the four specialist agents' instructions in that file are the instructions the code sends.
+- The tunnel's own network is HOCON compiled to JSON by `npm run build:network`, and the four specialist agents' instructions in that file are the instructions the code sends. The Conductor lists each of the six `website_*` tools in its `tools`, and the build adds the matching toolbox agent for each, which is the skill's current convention. A test checks that the published file is exactly what the build produces.
 
 ## Layout
 
@@ -94,7 +94,7 @@ test/                       node:test suite
 
 ## What is proven and what is not
 
-Proven by `npm test` (53 tests, no install) and by driving the page in a headless browser:
+Proven by `npm test` (55 tests, no install) and by driving the page in a headless browser:
 
 - The runtime Engine runs a foreign network headless, in Node and in the browser, with tools, simulated actions and multi-turn history.
 - The loader, the crowd, the checks, the quote rule for the Judge, the patch and diff, the replay of opening messages, the cost cap, the report and the badge hash behave as described.
@@ -109,7 +109,7 @@ Not proven yet:
 - CORS on hosts that do not send `Access-Control-Allow-Origin`. A browser cannot test them, and the tunnel says so. The ten sites in the table above all send it.
 - A rerun on a real model is not deterministic. The tunnel replays each visitor's opening message and fixes the crowd by seed, so the patch is the main change, but the later turns still vary. Treat one run as a sample.
 
-The Engine setup relies on fields of the runtime's `Engine` (`top`, `actions`, `userRouter`). The runtime here is upstream commit 63a956c (2026-11-13). Upstream has since changed it (Otari and OpenRouter connect, Trusted Types, a new `ui.js`); this repo does not take those changes. If you update the runtime, rerun the tests.
+The Engine setup relies on fields of the runtime's `Engine` (`top`, `actions`, `userRouter`). The runtime here is upstream commit 0fcb116 (2026-12-11), copied unchanged from `skills/agentify-website/runtime/`. To update it, copy that folder over `site/runtime/`, run `npm run build:network` and `npm test`, and run the challenge repo's `build_network.mjs --check`.
 
 ## Run it on a hosted model
 
