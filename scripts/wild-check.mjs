@@ -11,7 +11,8 @@ const origin = process.env.CALLER_ORIGIN || "https://nataliamw.github.io";
 if (!challengeDir) throw new Error("Set CHALLENGE_DIR to a clone of cognizant-ai-labs/agentic-web.");
 
 const listText = readFileSync(path.join(challengeDir, "docs", "agentic_websites.md"), "utf8");
-const rows = listText.split("\n").filter((line) => /^\|https?:\/\//.test(line)).slice(0, count);
+const listed = listText.split("\n").filter((line) => /^\|https?:\/\//.test(line));
+const rows = listed.slice(0, count);
 const sites = rows.map((line) => {
   const cells = line.split("|").map((c) => c.trim());
   return { url: cells[1], name: cells[2] };
@@ -101,7 +102,7 @@ const date = process.env.CHECK_DATE || new Date().toISOString().slice(0, 10);
 const document = {
   checkedOn: date,
   callerOrigin: origin,
-  source: "first rows of docs/agentic_websites.md in cognizant-ai-labs/agentic-web",
+  source: `${rows.length} of ${listed.length} rows of docs/agentic_websites.md in cognizant-ai-labs/agentic-web`,
   checks: ["manifest fetch with CORS header", "network file fetch with CORS header", "the tunnel's own loader: parse and validate with the runtime", "site actions declared in the manifest", "action bridge, whether it shares actions, and links.json reachable", "check_partner.mjs from the challenge repo"],
   results,
 };
