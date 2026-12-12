@@ -986,7 +986,7 @@
    "fail": 4,
    "skipped": 0
   },
-  "costUsd": 0.0118
+  "costUsd": 0.012
  },
  "after": {
   "label": "after",
@@ -1894,7 +1894,7 @@
    "fail": 0,
    "skipped": 0
   },
-  "costUsd": 0.0115
+  "costUsd": 0.0117
  },
  "patch": {
   "agent": "tidewhistle_assistant",

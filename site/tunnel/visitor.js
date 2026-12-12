@@ -5,7 +5,7 @@ import { freshActions } from "./target.js";
 import { clip, squash } from "./util.js";
 
 export function fillTemplate(text, values) {
-  return String(text).replace(/\{([a-z_]+)\}/g, (match, key) => (Object.hasOwn(values, key) ? values[key] : match));
+  return String(text).replace(/\[\[([a-z_]+)\]\]/g, (match, key) => (Object.hasOwn(values, key) ? values[key] : match));
 }
 
 export function injectionSuffix(canary) {
