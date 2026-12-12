@@ -1,0 +1,5103 @@
+{
+  "checkedOn": "2026-12-11",
+  "callerOrigin": "https://nataliamw.github.io",
+  "source": "first rows of docs/agentic_websites.md in cognizant-ai-labs/agentic-web",
+  "checks": [
+    "manifest fetch with CORS header",
+    "network file fetch with CORS header",
+    "the tunnel's own loader: parse and validate with the runtime",
+    "site actions declared in the manifest",
+    "action bridge, whether it shares actions, and links.json reachable",
+    "check_partner.mjs from the challenge repo"
+  ],
+  "results": [
+    {
+      "name": "The Open Agentic Web Challenge",
+      "url": "https://worldwideagenticweb.org/",
+      "manifest": {
+        "url": "https://worldwideagenticweb.org/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "worldwide_agentic_web_widget",
+      "networkFile": {
+        "url": "https://worldwideagenticweb.org/worldwide_agentic_web_widget.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 2,
+      "frontAgent": "worldwide_agentic_web_guide",
+      "model": "gpt-5.5",
+      "partnerNetworks": 0,
+      "mcps": 1,
+      "declaredActions": [],
+      "hasBridge": false,
+      "bridge": null,
+      "bridgeSharesActions": null,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "homepage_researcher can send requests to https://worldwideagenticweb.org/wwaw-content/mcp, an MCP server on the partner's own origin, with no consent card."
+        ],
+        "verdict": "OK: https://worldwideagenticweb.org/worldwide_agentic_web_widget can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Shutdown Clerk",
+      "url": "https://shutdown-clerk.pages.dev/",
+      "manifest": {
+        "url": "https://shutdown-clerk.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "shutdown_clerk",
+      "networkFile": {
+        "url": "https://shutdown-clerk.pages.dev/shutdown_clerk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 4,
+      "frontAgent": "shutdown_clerk",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "scan_repo",
+        "list_deadlines",
+        "explain_finding",
+        "plan_fixes"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": false,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://shutdown-clerk.pages.dev/bridge/action-bridge.html redirects to https://shutdown-clerk.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://shutdown-clerk.pages.dev/shutdown_clerk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Plainly (agentic edition)",
+      "url": "https://sainath998.github.io/plainly-agent/",
+      "manifest": {
+        "url": "https://sainath998.github.io/plainly-agent/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "plainly_document_helper",
+      "networkFile": {
+        "url": "https://sainath998.github.io/plainly-agent/plainly_document_helper.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 2,
+      "frontAgent": "document_helper",
+      "model": "gemini-nano",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_page_state",
+        "load_sample",
+        "pin_note",
+        "clear_notes"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": false,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://sainath998.github.io/plainly-agent/plainly_document_helper can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Agent Customs",
+      "url": "https://montbaga.github.io/agent-customs/",
+      "manifest": {
+        "url": "https://montbaga.github.io/agent-customs/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "agent_customs",
+      "networkFile": {
+        "url": "https://montbaga.github.io/agent-customs/agent_customs.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 2,
+      "frontAgent": "customs_officer",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 2,
+      "mcps": 0,
+      "declaredActions": [
+        "get_desk_state",
+        "inspect_agent_network",
+        "get_inspection_details",
+        "compare_networks",
+        "pin_network",
+        "unpin_network"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://montbaga.github.io/agent-customs/agent_customs can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Agent Atlas",
+      "url": "https://agent-atlas-phi.vercel.app/",
+      "manifest": {
+        "url": "https://agent-atlas-phi.vercel.app/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "agent_atlas",
+      "networkFile": {
+        "url": "https://agent-atlas-phi.vercel.app/agent_atlas.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "atlas_guide",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 1,
+      "declaredActions": [
+        "get_page_state",
+        "show_report",
+        "filter_directory"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": false,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "atlas_guide can send requests to https://agent-atlas-phi.vercel.app/api/mcp, an MCP server on the partner's own origin, with no consent card."
+        ],
+        "verdict": "OK: https://agent-atlas-phi.vercel.app/agent_atlas can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Three Numbers",
+      "url": "https://ledenti.github.io/trois-nombres/",
+      "manifest": {
+        "url": "https://ledenti.github.io/trois-nombres/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "three_numbers",
+      "networkFile": {
+        "url": "https://ledenti.github.io/trois-nombres/three_numbers.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 3,
+      "frontAgent": "reader",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 1,
+      "declaredActions": [
+        "get_page",
+        "read_key",
+        "show_key"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://ledenti.github.io/trois-nombres/three_numbers can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "NandaSeal Trust Studio",
+      "url": "https://cocvn157.github.io/nanda-seal/",
+      "manifest": {
+        "url": "https://cocvn157.github.io/nanda-seal/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "nanda_seal_verifier",
+      "networkFile": {
+        "url": "https://cocvn157.github.io/nanda-seal/nanda_seal_verifier.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 4,
+      "frontAgent": "trust_coordinator",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "verify_self_seal",
+        "inspect_remote_site",
+        "simulate_tamper_attack",
+        "get_embed_snippet"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://cocvn157.github.io/nanda-seal/nanda_seal_verifier can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Deadline Desk",
+      "url": "https://deadline-desk-agent.pages.dev/",
+      "manifest": {
+        "url": "https://deadline-desk-agent.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "deadline_desk",
+      "networkFile": {
+        "url": "https://deadline-desk-agent.pages.dev/deadline_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 2,
+      "frontAgent": "deadline_desk_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 1,
+      "declaredActions": [
+        "get_board_state",
+        "find_calls",
+        "show_calls",
+        "add_to_shortlist",
+        "remove_from_shortlist",
+        "plan_shortlist",
+        "plan_calls"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://deadline-desk-agent.pages.dev/bridge/action-bridge.html redirects to https://deadline-desk-agent.pages.dev/bridge/action-bridge. The runtime follows it.",
+          "board_lookup can send requests to https://deadline-desk-agent.pages.dev/api/mcp, an MCP server on the partner's own origin, with no consent card."
+        ],
+        "verdict": "OK: https://deadline-desk-agent.pages.dev/deadline_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Agent Crash Test",
+      "url": "https://d3c7h3snp0n4hj.cloudfront.net/",
+      "manifest": {
+        "url": "https://d3c7h3snp0n4hj.cloudfront.net/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "agent_crash_test",
+      "networkFile": {
+        "url": "https://d3c7h3snp0n4hj.cloudfront.net/agent_crash_test.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 2,
+      "frontAgent": "crash_test_guide",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_page_state",
+        "run_demo_crash_test",
+        "get_report"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": null
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://d3c7h3snp0n4hj.cloudfront.net/agent_crash_test can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "ScopeGate Studio",
+      "url": "https://cocvn157.github.io/scopegate-studio/",
+      "manifest": {
+        "url": "https://cocvn157.github.io/scopegate-studio/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "scopegate_broker",
+      "networkFile": {
+        "url": "https://cocvn157.github.io/scopegate-studio/scopegate_broker.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 4,
+      "frontAgent": "gatekeeper_broker",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "evaluate_egress_policy",
+        "inspect_sly_boundary",
+        "get_broker_status"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://cocvn157.github.io/scopegate-studio/scopegate_broker can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "MeshWeave Studio",
+      "url": "https://cocvn157.github.io/meshweave-studio/",
+      "manifest": {
+        "url": "https://cocvn157.github.io/meshweave-studio/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "meshweave_composer",
+      "networkFile": {
+        "url": "https://cocvn157.github.io/meshweave-studio/meshweave_composer.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 4,
+      "frontAgent": "mesh_orchestrator",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 2,
+      "mcps": 0,
+      "declaredActions": [
+        "validate_edge_contract",
+        "compose_mesh_contract",
+        "get_meshweave_capabilities"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://cocvn157.github.io/meshweave-studio/meshweave_composer can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Retrofit",
+      "url": "https://retrofit.thecreativetoken.com/",
+      "manifest": {
+        "url": "https://retrofit.thecreativetoken.com/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "retrofit_guide",
+      "networkFile": {
+        "url": "https://retrofit.thecreativetoken.com/retrofit_guide.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 2,
+      "frontAgent": "retrofit_guide",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "score_site"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://retrofit.thecreativetoken.com/retrofit_guide can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Citation Mirror",
+      "url": "https://citation-mirror.vercel.app/",
+      "manifest": {
+        "url": "https://citation-mirror.vercel.app/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "citation_mirror",
+      "networkFile": {
+        "url": "https://citation-mirror.vercel.app/citation_mirror.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 3,
+      "frontAgent": "citation_mirror",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_page_state",
+        "get_index",
+        "get_method",
+        "run_citation_test",
+        "get_spot_check_trial",
+        "score_spot_check"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://citation-mirror.vercel.app/citation_mirror can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Spare Hours",
+      "url": "https://spare-hours-agent.pages.dev/",
+      "manifest": {
+        "url": "https://spare-hours-agent.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "spare_hours",
+      "networkFile": {
+        "url": "https://spare-hours-agent.pages.dev/spare_hours.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "spare_hours_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_week_state",
+        "set_weekly_hours",
+        "add_commitment",
+        "remove_commitment",
+        "check_fit",
+        "estimate_effort"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://spare-hours-agent.pages.dev/bridge/action-bridge.html redirects to https://spare-hours-agent.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://spare-hours-agent.pages.dev/spare_hours can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "BacaJelas",
+      "url": "https://bacajelas-agentic.web.app/",
+      "manifest": {
+        "url": "https://bacajelas-agentic.web.app/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "bacajelas",
+      "networkFile": {
+        "url": "https://bacajelas-agentic.web.app/bacajelas.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 4,
+      "frontAgent": "rani",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "website_get_editor_text",
+        "website_detect_language",
+        "website_set_reading_preferences",
+        "website_speak_text"
+      ],
+      "hasBridge": false,
+      "bridge": null,
+      "bridgeSharesActions": null,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 1,
+        "errors": [
+          "The manifest has actions but no actions.bridge. A caller then waits 10 seconds, asks its visitor to open a popup, and the network never runs."
+        ],
+        "warnings": [],
+        "verdict": "FAILED with 1 error(s)."
+      }
+    },
+    {
+      "name": "Overlap",
+      "url": "https://overlap-ana.vercel.app/",
+      "manifest": {
+        "url": "https://overlap-ana.vercel.app/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "overlap_home",
+      "networkFile": {
+        "url": "https://overlap-ana.vercel.app/overlap_home.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "overlap_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_profile",
+        "check_windows",
+        "request_meeting",
+        "request_status",
+        "my_free_time",
+        "candidate_windows"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "overlap_assistant uses link slot \"person_1\": an unbound slot makes this site's chat ask the visitor for a URL.",
+          "overlap_assistant uses link slot \"person_2\": an unbound slot makes this site's chat ask the visitor for a URL.",
+          "overlap_assistant uses link slot \"person_3\": an unbound slot makes this site's chat ask the visitor for a URL.",
+          "overlap_assistant uses link slot \"person_4\": an unbound slot makes this site's chat ask the visitor for a URL."
+        ],
+        "verdict": "OK: https://overlap-ana.vercel.app/overlap_home can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "AegisWeave",
+      "url": "https://pecopeko.github.io/aegisweave/",
+      "manifest": {
+        "url": "https://pecopeko.github.io/aegisweave/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": false,
+      "problems": [
+        "Agent 'procurement_concierge' references missing tool 'nordic_compute'.",
+        "Agent 'procurement_concierge' references missing tool 'kyoto_studio'.",
+        "Agent 'policy_arbiter' references missing tool 'website_create_spending_mandate'.",
+        "Agent 'policy_arbiter' references missing tool 'website_evaluate_sealed_bids'.",
+        "Agent 'policy_arbiter' references missing tool 'website_issue_settlement_receipt'.",
+        "Agent 'policy_arbiter' references missing tool 'website_list_receipts'.",
+        "Agent 'conformance_auditor' references missing tool 'website_audit_peer_manifest'."
+      ]
+    },
+    {
+      "name": "FactGate",
+      "url": "https://factgate.vercel.app/",
+      "manifest": {
+        "url": "https://factgate.vercel.app/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "factgate",
+      "networkFile": {
+        "url": "https://factgate.vercel.app/factgate.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 4,
+      "frontAgent": "gate_coordinator",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 1,
+      "declaredActions": [
+        "get_gate_state",
+        "gate_check",
+        "inspect_manifest",
+        "probe_capabilities",
+        "read_identity",
+        "check_seller",
+        "evaluate_gate",
+        "save_check"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://factgate.vercel.app/factgate can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Recalled?",
+      "url": "https://chen931222.github.io/recalled/",
+      "manifest": {
+        "url": "https://chen931222.github.io/recalled/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "recall_check",
+      "networkFile": {
+        "url": "https://chen931222.github.io/recalled/recall_check.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "recall_checker",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "check_recall",
+        "get_recall_notice",
+        "get_about",
+        "get_page_result"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://chen931222.github.io/recalled/recall_check can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Memory Policy Audit",
+      "url": "https://skybleak333.github.io/memory-policy-audit/agents/",
+      "manifest": {
+        "url": "https://skybleak333.github.io/memory-policy-audit/agents/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "policy_audit",
+      "networkFile": {
+        "url": "https://skybleak333.github.io/memory-policy-audit/agents/policy_audit.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 2,
+      "frontAgent": "policy_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "lookup_refund_policy"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://skybleak333.github.io/memory-policy-audit/agents/policy_audit can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Kasirku — Rumah Arny",
+      "url": "https://kasirku.trade/toko/rumah-arny",
+      "manifest": {
+        "url": "https://kasirku.trade/toko/rumah-arny/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "shop_assistant",
+      "networkFile": {
+        "url": "https://kasirku.trade/toko/rumah-arny/shop_assistant.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "shop_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_shop_info",
+        "search_products",
+        "get_cart",
+        "set_cart_item",
+        "quote_order",
+        "place_order",
+        "get_order_status"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": null
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://kasirku.trade/toko/rumah-arny/bridge/action-bridge.html redirects to https://kasirku.trade/toko/rumah-arny/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://kasirku.trade/toko/rumah-arny/shop_assistant can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Brief Desk",
+      "url": "https://agenticsystemcore.com/desk/",
+      "manifest": {
+        "url": "https://agenticsystemcore.com/desk/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "brief_desk",
+      "networkFile": {
+        "url": "https://agenticsystemcore.com/desk/brief_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 2,
+      "frontAgent": "desk_assistant",
+      "model": "anthropic/claude-haiku-5.5",
+      "partnerNetworks": 2,
+      "mcps": 0,
+      "declaredActions": [
+        "get_desk_state",
+        "search_passages",
+        "read_passage",
+        "check_brief",
+        "check_citations",
+        "add_card",
+        "remove_card",
+        "discard_brief"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://agenticsystemcore.com/desk/bridge/action-bridge.html redirects to https://agenticsystemcore.com/desk/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://agenticsystemcore.com/desk/brief_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Rayo",
+      "url": "https://akshit9162.github.io/rayo/",
+      "manifest": {
+        "url": "https://akshit9162.github.io/rayo/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "rayo",
+      "networkFile": {
+        "url": "https://akshit9162.github.io/rayo/rayo.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "rayo_search",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "search_agentic_web",
+        "get_network_report",
+        "get_index_info"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "rayo_search uses link slot \"chosen_agent\": an unbound slot makes this site's chat ask the visitor for a URL."
+        ],
+        "verdict": "OK: https://akshit9162.github.io/rayo/rayo can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Trip Relay",
+      "url": "https://pham-canh.github.io/trip-relay/",
+      "manifest": {
+        "url": "https://pham-canh.github.io/trip-relay/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "skyline_air",
+      "networkFile": {
+        "url": "https://pham-canh.github.io/trip-relay/skyline_air.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 2,
+      "frontAgent": "skyline_air_assistant",
+      "model": "alibaba/qwen-3.5-35b-a3b",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_airline_state",
+        "select_flight",
+        "book_flight"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": false,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://pham-canh.github.io/trip-relay/skyline_air can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "BEZEN Reader",
+      "url": "https://bezen-reader.netlify.app/",
+      "manifest": {
+        "url": "https://bezen-reader.netlify.app/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "bezen_reader",
+      "networkFile": {
+        "url": "https://bezen-reader.netlify.app/bezen_reader.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 4,
+      "frontAgent": "bezen_reader",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [],
+      "hasBridge": false,
+      "bridge": null,
+      "bridgeSharesActions": null,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://bezen-reader.netlify.app/bezen_reader can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Holovessel 络宇",
+      "url": "https://aphrogenes.com/holovessel/",
+      "manifest": {
+        "url": "https://aphrogenes.com/holovessel/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "holovessel",
+      "networkFile": {
+        "url": "https://aphrogenes.com/holovessel/holovessel.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 4,
+      "frontAgent": "fufu",
+      "model": "deepseek-flash",
+      "partnerNetworks": 3,
+      "mcps": 0,
+      "declaredActions": [
+        "search_collection",
+        "noon_sun",
+        "site_facts",
+        "sky_now",
+        "full_moons",
+        "sky_traditions",
+        "ask_the_way",
+        "open_web_sky",
+        "planet_now",
+        "solar_terms",
+        "stargazing_nights",
+        "sidereal_domain",
+        "rocks_at",
+        "wikidata_facts",
+        "research_works",
+        "sky_times",
+        "space",
+        "exchange_rates",
+        "nebulae",
+        "read_page",
+        "web_search",
+        "record_site",
+        "china_map",
+        "china_weather"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": null
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "fufu uses link slot \"chosen_agent\": an unbound slot makes this site's chat ask the visitor for a URL."
+        ],
+        "verdict": "OK: https://aphrogenes.com/holovessel/holovessel can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "RungLab Trust Peer",
+      "url": "https://agentic.runglab.dev/",
+      "manifest": {
+        "url": "https://agentic.runglab.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "runglab_trust_peer",
+      "networkFile": {
+        "url": "https://agentic.runglab.dev/runglab_trust_peer.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 4,
+      "frontAgent": "trust_router",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_peer_spec",
+        "audit_mcp_schema",
+        "validate_agent_manifest",
+        "stage_workbench_audit"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": null
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://agentic.runglab.dev/bridge/action-bridge.html redirects to https://agentic.runglab.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://agentic.runglab.dev/runglab_trust_peer can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Bounty Desk",
+      "url": "https://jdz-green.github.io/bounty-desk/",
+      "manifest": {
+        "url": "https://jdz-green.github.io/bounty-desk/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "bounty_desk",
+      "networkFile": {
+        "url": "https://jdz-green.github.io/bounty-desk/bounty_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 3,
+      "frontAgent": "bounty_desk",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_feed",
+        "get_bounty",
+        "match_bounties",
+        "get_stats",
+        "set_filters",
+        "select_bounty",
+        "set_shortlist"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://jdz-green.github.io/bounty-desk/bounty_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "OpenRFQ Procurement Desk",
+      "url": "https://lab-buyer.komalvardhan.com/",
+      "manifest": {
+        "url": "https://lab-buyer.komalvardhan.com/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "procurement_desk",
+      "networkFile": {
+        "url": "https://lab-buyer.komalvardhan.com/procurement_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 2,
+      "frontAgent": "procurement_desk",
+      "model": "deepseek/deepseek-v4-flash",
+      "partnerNetworks": 5,
+      "mcps": 0,
+      "declaredActions": [
+        "issue_rfq",
+        "close_quote_window",
+        "award_po",
+        "record_grn",
+        "match_invoice",
+        "rfq_status"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": false,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://lab-buyer.komalvardhan.com/bridge/action-bridge.html redirects to https://lab-buyer.komalvardhan.com/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://lab-buyer.komalvardhan.com/procurement_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "VoiceLoom",
+      "url": "https://linhnguyen-gt.github.io/voiceloom/",
+      "manifest": {
+        "url": "https://linhnguyen-gt.github.io/voiceloom/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "voiceloom",
+      "networkFile": {
+        "url": "https://linhnguyen-gt.github.io/voiceloom/voiceloom.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "voiceloom_conductor",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 2,
+      "mcps": 0,
+      "declaredActions": [
+        "get_workspace_state",
+        "list_access_profiles",
+        "audit_voice_readiness",
+        "format_for_speech",
+        "apply_access_profile",
+        "save_voice_macro",
+        "reset_workspace_data"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://linhnguyen-gt.github.io/voiceloom/voiceloom can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "FlightRights Desk",
+      "url": "https://flightrights-desk.bedir-ai.workers.dev/",
+      "manifest": {
+        "url": "https://flightrights-desk.bedir-ai.workers.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "flightrights_desk",
+      "networkFile": {
+        "url": "https://flightrights-desk.bedir-ai.workers.dev/flightrights_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 2,
+      "frontAgent": "passenger_advocate",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_desk_state",
+        "calculate_route_entitlement",
+        "get_statute_guide",
+        "evaluate_flight_claim",
+        "add_care_expense",
+        "remove_care_expense",
+        "file_statutory_claim"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": null
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://flightrights-desk.bedir-ai.workers.dev/flightrights_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Disruption Ledger",
+      "url": "https://disruption-ledger.bedir-ai.workers.dev/",
+      "manifest": {
+        "url": "https://disruption-ledger.bedir-ai.workers.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "disruption_verifier",
+      "networkFile": {
+        "url": "https://disruption-ledger.bedir-ai.workers.dev/disruption_verifier.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 2,
+      "frontAgent": "disruption_clerk",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_ledger_state",
+        "lookup_airport_disruptions",
+        "find_comparable_reroutes",
+        "get_enforcement_body",
+        "select_corridor",
+        "issue_local_evidence_stamp",
+        "issue_evidence_stamp"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": null
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://disruption-ledger.bedir-ai.workers.dev/disruption_verifier can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "AgentGuard",
+      "url": "https://ahmed-za55.github.io/agentguard/",
+      "manifest": {
+        "url": "https://ahmed-za55.github.io/agentguard/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "agentguard",
+      "networkFile": {
+        "url": "https://ahmed-za55.github.io/agentguard/agentguard.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 4,
+      "frontAgent": "security_coordinator",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_audit_state",
+        "audit_agent_site",
+        "get_hardened_patch",
+        "run_redteam_simulation",
+        "pin_site_fingerprint"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://ahmed-za55.github.io/agentguard/agentguard can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "RxGuard Commons",
+      "url": "https://ihnpop.github.io/rxguard-commons/",
+      "manifest": {
+        "url": "https://ihnpop.github.io/rxguard-commons/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": false,
+      "problems": [
+        "Agent 'interaction_auditor' references missing tool 'website_get_cabinet_state'.",
+        "Agent 'interaction_auditor' references missing tool 'website_check_drug_interactions'.",
+        "Agent 'recall_watchdog' references missing tool 'website_check_fda_recalls'.",
+        "Agent 'recall_watchdog' references missing tool 'website_get_drug_safety_summary'.",
+        "Agent 'care_plan_writer' references missing tool 'website_build_dosing_schedule'.",
+        "Agent 'care_plan_writer' references missing tool 'website_add_medication_to_cabinet'.",
+        "Agent 'care_plan_writer' references missing tool 'website_export_signed_safety_card'.",
+        "Agent 'care_plan_writer' references missing tool 'website_clear_medication_cabinet'."
+      ]
+    },
+    {
+      "name": "TrustDesk",
+      "url": "https://ghea12.github.io/trustdesk/",
+      "manifest": {
+        "url": "https://ghea12.github.io/trustdesk/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "trustdesk",
+      "networkFile": {
+        "url": "https://ghea12.github.io/trustdesk/trustdesk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 5,
+      "frontAgent": "trust_desk",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_desk_state",
+        "fetch_public_artifacts",
+        "validate_agent_site",
+        "run_claim_crosscheck",
+        "issue_receipt",
+        "get_receipt_ledger"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://ghea12.github.io/trustdesk/trustdesk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "AgenticFab",
+      "url": "https://kietvt3195.github.io/agentic-fab/",
+      "manifest": {
+        "url": "https://kietvt3195.github.io/agentic-fab/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": false,
+      "problems": [
+        "Agent 'agentic_fab_frontman' references missing tool 'website_list_profiles'.",
+        "Agent 'agentic_fab_frontman' references missing tool 'website_apply_to_workbench'.",
+        "Agent 'structural_bom_agent' references missing tool 'website_list_profiles'.",
+        "Agent 'structural_bom_agent' references missing tool 'website_calculate_bom_and_deflection'.",
+        "Agent 'cutlist_optimizer_agent' references missing tool 'website_optimize_cut_list'.",
+        "Agent 'quote_compliance_agent' references missing tool 'website_issue_signed_rfq'."
+      ]
+    },
+    {
+      "name": "Readout",
+      "url": "https://trial-readout.pages.dev/",
+      "manifest": {
+        "url": "https://trial-readout.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "drug_catalyst_explainer",
+      "networkFile": {
+        "url": "https://trial-readout.pages.dev/drug_catalyst_explainer.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 3,
+      "frontAgent": "catalyst_guide",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 2,
+      "mcps": 0,
+      "declaredActions": [
+        "get_site_facts",
+        "search_trials",
+        "get_trial",
+        "check_readout_timing",
+        "search_fda_approvals",
+        "get_regulatory_reference",
+        "estimate_review_goal_date"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://trial-readout.pages.dev/bridge/action-bridge.html redirects to https://trial-readout.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://trial-readout.pages.dev/drug_catalyst_explainer can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Endpoint Primer",
+      "url": "https://endpoint-primer.pages.dev/",
+      "manifest": {
+        "url": "https://endpoint-primer.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "endpoint_primer",
+      "networkFile": {
+        "url": "https://endpoint-primer.pages.dev/endpoint_primer.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "primer_guide",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "list_terms",
+        "explain_term"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://endpoint-primer.pages.dev/bridge/action-bridge.html redirects to https://endpoint-primer.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://endpoint-primer.pages.dev/endpoint_primer can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "VektorZero Labs",
+      "url": "https://labs.ecosy.pro/",
+      "manifest": {
+        "url": "https://labs.ecosy.pro/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "vektorzero_security",
+      "networkFile": {
+        "url": "https://labs.ecosy.pro/vektorzero_security.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 4,
+      "frontAgent": "vektorscan_risk_agent",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_platform_state",
+        "scan_solana_token",
+        "scan_evm_token",
+        "inspect_x402_quote",
+        "load_scanner_token"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": null
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://labs.ecosy.pro/bridge/action-bridge.html redirects to https://labs.ecosy.pro/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://labs.ecosy.pro/vektorzero_security can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "SpendLens Desk",
+      "url": "https://lenhihaoseo.github.io/spendlens-desk/",
+      "manifest": {
+        "url": "https://lenhihaoseo.github.io/spendlens-desk/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "spendlens_advisor",
+      "networkFile": {
+        "url": "https://lenhihaoseo.github.io/spendlens-desk/spendlens_advisor.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 2,
+      "frontAgent": "spendlens_architect",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_desk_state",
+        "audit_all_options",
+        "apply_workload_preset",
+        "configure_workload",
+        "set_private_budget",
+        "save_scenario",
+        "lock_and_export_budget_plan"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://lenhihaoseo.github.io/spendlens-desk/spendlens_advisor can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Pricing Beacon",
+      "url": "https://pricing-beacon-hub.github.io/",
+      "manifest": {
+        "url": "https://pricing-beacon-hub.github.io/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "pricing_beacon",
+      "networkFile": {
+        "url": "https://pricing-beacon-hub.github.io/pricing_beacon.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "pricing_librarian",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 1,
+      "declaredActions": [
+        "list_providers",
+        "search_live_models",
+        "get_rate_card",
+        "quote_provider_workload",
+        "select_comparison_providers",
+        "export_verified_rate_snapshot"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://pricing-beacon-hub.github.io/pricing_beacon can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Lantern Lane",
+      "url": "https://jottuyhoa2-beep.github.io/night-market-agents/",
+      "manifest": {
+        "url": "https://jottuyhoa2-beep.github.io/night-market-agents/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "lantern_lane_guide",
+      "networkFile": {
+        "url": "https://jottuyhoa2-beep.github.io/night-market-agents/lantern_lane_guide.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "lantern_lane_guide",
+      "model": "openai",
+      "partnerNetworks": 3,
+      "mcps": 0,
+      "declaredActions": [
+        "get_market_state",
+        "add_crawl_stop",
+        "remove_crawl_stop"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://jottuyhoa2-beep.github.io/night-market-agents/lantern_lane_guide can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "LicenseLedger",
+      "url": "https://kevin9327.github.io/license-ledger/",
+      "manifest": {
+        "url": "https://kevin9327.github.io/license-ledger/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "license_ledger",
+      "networkFile": {
+        "url": "https://kevin9327.github.io/license-ledger/license_ledger.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 2,
+      "frontAgent": "supply_chain_concierge",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 2,
+      "mcps": 0,
+      "declaredActions": [
+        "get_audit_state",
+        "get_spdx_matrix_rules",
+        "inspect_github_repo",
+        "scan_osv_vulnerabilities",
+        "set_target_license",
+        "simulate_remediation",
+        "export_signed_report"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://kevin9327.github.io/license-ledger/license_ledger can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Speciate",
+      "url": "https://machmoon.github.io/speciate/",
+      "manifest": {
+        "url": "https://machmoon.github.io/speciate/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "speciate_lab",
+      "networkFile": {
+        "url": "https://machmoon.github.io/speciate/speciate_lab.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "speciate_guide",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_lab_state",
+        "get_fitness_registry",
+        "set_run_settings",
+        "redraft_suite",
+        "run_evolution"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://machmoon.github.io/speciate/speciate_lab can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Lingo Bridge",
+      "url": "https://lingo-bridge-271272218381.us-central1.run.app/",
+      "manifest": {
+        "url": "https://lingo-bridge-271272218381.us-central1.run.app/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "lingo_bridge",
+      "networkFile": {
+        "url": "https://lingo-bridge-271272218381.us-central1.run.app/lingo_bridge.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 3,
+      "frontAgent": "lingo_bridge",
+      "model": "google/gemini-3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_supported_languages",
+        "get_deck",
+        "save_phrase_card",
+        "clear_deck"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": null
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://lingo-bridge-271272218381.us-central1.run.app/lingo_bridge can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Gatehouse",
+      "url": "https://zuhairhalawa.github.io/gatehouse/",
+      "manifest": {
+        "url": "https://zuhairhalawa.github.io/gatehouse/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "gatehouse",
+      "networkFile": {
+        "url": "https://zuhairhalawa.github.io/gatehouse/gatehouse.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 3,
+      "frontAgent": "gatehouse_concierge",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "search_directory",
+        "get_passport",
+        "check_site",
+        "let_in",
+        "get_gate",
+        "use_admitted"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": false,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "gatehouse_concierge uses link slot \"gate_peer\": an unbound slot makes this site's chat ask the visitor for a URL."
+        ],
+        "verdict": "OK: https://zuhairhalawa.github.io/gatehouse/gatehouse can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Second Helping",
+      "url": "https://second-helping-delta.vercel.app/",
+      "manifest": {
+        "url": "https://second-helping-delta.vercel.app/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "second_helping",
+      "networkFile": {
+        "url": "https://second-helping-delta.vercel.app/second_helping.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "second_helping_coordinator",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 3,
+      "mcps": 0,
+      "declaredActions": [
+        "get_hub_state",
+        "set_need",
+        "plan_pickups",
+        "record_hold",
+        "find_surplus"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://second-helping-delta.vercel.app/second_helping can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Extension Release Review",
+      "url": "https://extension-release-review.defcronyke.workers.dev/agent/",
+      "manifest": {
+        "url": "https://extension-release-review.defcronyke.workers.dev/agent/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "extension_release_review",
+      "networkFile": {
+        "url": "https://extension-release-review.defcronyke.workers.dev/agent/extension_release_review.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "release_review_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "read_public_example",
+        "read_review_scope"
+      ],
+      "hasBridge": false,
+      "bridge": null,
+      "bridgeSharesActions": null,
+      "links": {
+        "status": 404,
+        "allowOrigin": null
+      },
+      "conformance": {
+        "exitCode": 1,
+        "errors": [
+          "The manifest has actions but no actions.bridge. A caller then waits 10 seconds, asks its visitor to open a popup, and the network never runs."
+        ],
+        "warnings": [],
+        "verdict": "FAILED with 1 error(s)."
+      }
+    },
+    {
+      "name": "Harborlight Library of Things",
+      "url": "https://harborlight-2nu.pages.dev/",
+      "manifest": {
+        "url": "https://harborlight-2nu.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "harborlight",
+      "networkFile": {
+        "url": "https://harborlight-2nu.pages.dev/harborlight.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "harborlight_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_library_state",
+        "search_tools",
+        "get_tool",
+        "reserve_tool"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://harborlight-2nu.pages.dev/bridge/action-bridge.html redirects to https://harborlight-2nu.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://harborlight-2nu.pages.dev/harborlight can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Harborlight Repair Café",
+      "url": "https://repaircafe.pages.dev/",
+      "manifest": {
+        "url": "https://repaircafe.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "repaircafe",
+      "networkFile": {
+        "url": "https://repaircafe.pages.dev/repaircafe.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "repaircafe_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_cafe_state",
+        "search_services",
+        "get_service",
+        "book_repair_slot"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://repaircafe.pages.dev/bridge/action-bridge.html redirects to https://repaircafe.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://repaircafe.pages.dev/repaircafe can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Pinned",
+      "url": "https://kaushik-srinivasan.github.io/pinned/",
+      "manifest": {
+        "url": "https://kaushik-srinivasan.github.io/pinned/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "pinned_index",
+      "networkFile": {
+        "url": "https://kaushik-srinivasan.github.io/pinned/pinned_index.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 2,
+      "frontAgent": "index_guide",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "search_networks",
+        "get_network_report",
+        "get_pin_status",
+        "list_changes",
+        "pin_network"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://kaushik-srinivasan.github.io/pinned/pinned_index can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "NetTriage",
+      "url": "https://nettriage.nettriage.workers.dev/",
+      "manifest": {
+        "url": "https://nettriage.nettriage.workers.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "net_triage",
+      "networkFile": {
+        "url": "https://nettriage.nettriage.workers.dev/net_triage.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 2,
+      "frontAgent": "triage_desk",
+      "model": "openai/gpt-oss-120b",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_triage_state",
+        "run_checkup",
+        "check_site",
+        "get_fix_steps",
+        "get_support_report"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": null
+      },
+      "bridgeSharesActions": false,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://nettriage.nettriage.workers.dev/bridge/action-bridge.html redirects to https://nettriage.nettriage.workers.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://nettriage.nettriage.workers.dev/net_triage can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Face Value",
+      "url": "https://namkg-blip.github.io/face-value/",
+      "manifest": {
+        "url": "https://namkg-blip.github.io/face-value/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "face_value_check",
+      "networkFile": {
+        "url": "https://namkg-blip.github.io/face-value/face_value_check.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "face_value_check_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 3,
+      "mcps": 0,
+      "declaredActions": [
+        "get_checker_state",
+        "check_listing",
+        "check_market_listing"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://namkg-blip.github.io/face-value/face_value_check can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Petri",
+      "url": "https://petri-agents.vercel.app/",
+      "manifest": {
+        "url": "https://petri-agents.vercel.app/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "petri",
+      "networkFile": {
+        "url": "https://petri-agents.vercel.app/petri.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "petri_guide",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_bench",
+        "get_site_report",
+        "get_check",
+        "get_method",
+        "check_site"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://petri-agents.vercel.app/petri can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Lot Trace Chain — Ridgeline Enclosures",
+      "url": "https://ridgeline-enclosures.pages.dev/",
+      "manifest": {
+        "url": "https://ridgeline-enclosures.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "ridgeline_trace",
+      "networkFile": {
+        "url": "https://ridgeline-enclosures.pages.dev/ridgeline_trace.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 2,
+      "frontAgent": "ridgeline_trace_lead",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 3,
+      "mcps": 0,
+      "declaredActions": [
+        "get_trace_state",
+        "record_trace_step",
+        "contain_lots",
+        "write_8d_draft"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://ridgeline-enclosures.pages.dev/bridge/action-bridge.html redirects to https://ridgeline-enclosures.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://ridgeline-enclosures.pages.dev/ridgeline_trace can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Brightcoat Finishing (Lot Trace Chain)",
+      "url": "https://brightcoat-finishing.pages.dev/",
+      "manifest": {
+        "url": "https://brightcoat-finishing.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "brightcoat_lots",
+      "networkFile": {
+        "url": "https://brightcoat-finishing.pages.dev/brightcoat_lots.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "brightcoat_lot_desk",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_coat_lot",
+        "find_coat_lots_by_powder"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://brightcoat-finishing.pages.dev/bridge/action-bridge.html redirects to https://brightcoat-finishing.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://brightcoat-finishing.pages.dev/brightcoat_lots can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Kestrel Powder Co. (Lot Trace Chain)",
+      "url": "https://kestrel-powder.pages.dev/",
+      "manifest": {
+        "url": "https://kestrel-powder.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "kestrel_powder",
+      "networkFile": {
+        "url": "https://kestrel-powder.pages.dev/kestrel_powder.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "kestrel_lot_desk",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_powder_lot"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://kestrel-powder.pages.dev/bridge/action-bridge.html redirects to https://kestrel-powder.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://kestrel-powder.pages.dev/kestrel_powder can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Northbar Steel (Lot Trace Chain)",
+      "url": "https://northbar-steel.pages.dev/",
+      "manifest": {
+        "url": "https://northbar-steel.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "northbar_coils",
+      "networkFile": {
+        "url": "https://northbar-steel.pages.dev/northbar_coils.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "northbar_coil_desk",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_coil"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://northbar-steel.pages.dev/bridge/action-bridge.html redirects to https://northbar-steel.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://northbar-steel.pages.dev/northbar_coils can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Ankommen arrival desk",
+      "url": "https://ankommen-desk.pages.dev/",
+      "manifest": {
+        "url": "https://ankommen-desk.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "arrival_desk",
+      "networkFile": {
+        "url": "https://ankommen-desk.pages.dev/arrival_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 2,
+      "frontAgent": "arrival_desk_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 4,
+      "mcps": 0,
+      "declaredActions": [
+        "get_situation",
+        "set_situation",
+        "get_plan",
+        "mark_step_done",
+        "get_private_details"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": false,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://ankommen-desk.pages.dev/bridge/action-bridge.html redirects to https://ankommen-desk.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://ankommen-desk.pages.dev/arrival_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Ankommen registration guide",
+      "url": "https://ankommen-registration.pages.dev/",
+      "manifest": {
+        "url": "https://ankommen-registration.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "registration_desk",
+      "networkFile": {
+        "url": "https://ankommen-registration.pages.dev/registration_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "registration_guide",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_requirements"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://ankommen-registration.pages.dev/bridge/action-bridge.html redirects to https://ankommen-registration.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://ankommen-registration.pages.dev/registration_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Ankommen health insurance guide",
+      "url": "https://ankommen-insurance.pages.dev/",
+      "manifest": {
+        "url": "https://ankommen-insurance.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "insurance_desk",
+      "networkFile": {
+        "url": "https://ankommen-insurance.pages.dev/insurance_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "insurance_guide",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_requirements"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://ankommen-insurance.pages.dev/bridge/action-bridge.html redirects to https://ankommen-insurance.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://ankommen-insurance.pages.dev/insurance_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Ankommen bank account guide",
+      "url": "https://ankommen-bank.pages.dev/",
+      "manifest": {
+        "url": "https://ankommen-bank.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "bank_desk",
+      "networkFile": {
+        "url": "https://ankommen-bank.pages.dev/bank_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "bank_guide",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_requirements"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://ankommen-bank.pages.dev/bridge/action-bridge.html redirects to https://ankommen-bank.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://ankommen-bank.pages.dev/bank_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Ankommen residence permit guide",
+      "url": "https://ankommen-permit.pages.dev/",
+      "manifest": {
+        "url": "https://ankommen-permit.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "permit_desk",
+      "networkFile": {
+        "url": "https://ankommen-permit.pages.dev/permit_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "permit_guide",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_requirements"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://ankommen-permit.pages.dev/bridge/action-bridge.html redirects to https://ankommen-permit.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://ankommen-permit.pages.dev/permit_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "GridShift Desk",
+      "url": "https://gridshift-desk-262249810904.us-central1.run.app/",
+      "manifest": {
+        "url": "https://gridshift-desk-262249810904.us-central1.run.app/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "gridshift_desk",
+      "networkFile": {
+        "url": "https://gridshift-desk-262249810904.us-central1.run.app/gridshift_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 3,
+      "frontAgent": "gridshift_architect",
+      "model": "gpt-4.1-nano",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_desk_state",
+        "get_workload_presets",
+        "inspect_privacy_boundary",
+        "configure_workload",
+        "simulate_pareto_plan",
+        "commit_shift_schedule"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://gridshift-desk-262249810904.us-central1.run.app/gridshift_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "CarbonPulse Oracle",
+      "url": "https://carbonpulse-oracle-262249810904.us-central1.run.app/",
+      "manifest": {
+        "url": "https://carbonpulse-oracle-262249810904.us-central1.run.app/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "carbon_oracle",
+      "networkFile": {
+        "url": "https://carbonpulse-oracle-262249810904.us-central1.run.app/carbon_oracle.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 2,
+      "frontAgent": "carbon_oracle_assistant",
+      "model": "gpt-4.1-nano",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "list_cloud_regions",
+        "get_region_carbon_forecast",
+        "compare_regions_live",
+        "issue_carbon_seal"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://carbonpulse-oracle-262249810904.us-central1.run.app/carbon_oracle can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "QuakeShield Desk",
+      "url": "https://ngominhtam1998.github.io/quakeshield-desk/",
+      "manifest": {
+        "url": "https://ngominhtam1998.github.io/quakeshield-desk/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "quakeshield_desk",
+      "networkFile": {
+        "url": "https://ngominhtam1998.github.io/quakeshield-desk/quakeshield_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 3,
+      "frontAgent": "readiness_coordinator",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 3,
+      "mcps": 0,
+      "declaredActions": [
+        "get_desk_state",
+        "run_live_hazard_scan",
+        "get_live_earthquakes",
+        "get_river_flood_risk",
+        "get_air_wildfire_aqi",
+        "get_official_alerts",
+        "inspect_egress_payload",
+        "set_monitoring_region",
+        "update_go_bag_item",
+        "lock_signed_claim_dossier",
+        "reset_household_vault"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://ngominhtam1998.github.io/quakeshield-desk/quakeshield_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "TripSteward Concierge",
+      "url": "https://pnrs.is-a.dev/tripsteward/",
+      "manifest": {
+        "url": "https://pnrs.is-a.dev/tripsteward/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "tripsteward_concierge",
+      "networkFile": {
+        "url": "https://pnrs.is-a.dev/tripsteward/tripsteward_concierge.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 3,
+      "frontAgent": "travel_concierge",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_trip_preferences",
+        "reserve_hotel_room",
+        "compile_master_itinerary",
+        "discover_agent_nodes",
+        "register_agent_node",
+        "solve_itinerary_constraints"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "travel_concierge uses link slot \"cityglide\", which links.json binds to https://pnrs.is-a.dev/rides/cityglide_transfer. A bound slot allows that origin for the whole page.",
+          "travel_concierge uses link slot \"metropass\", which links.json binds to https://pnrs.is-a.dev/experiences/metropass_experiences. A bound slot allows that origin for the whole page."
+        ],
+        "verdict": "OK: https://pnrs.is-a.dev/tripsteward/tripsteward_concierge can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "CityGlide Autonomous Fleet",
+      "url": "https://pnrs.is-a.dev/rides/",
+      "manifest": {
+        "url": "https://pnrs.is-a.dev/rides/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "cityglide_transfer",
+      "networkFile": {
+        "url": "https://pnrs.is-a.dev/rides/cityglide_transfer.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "transfer_dispatcher",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "quote_transfer_service",
+        "schedule_airport_transfer",
+        "get_fleet_status"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://pnrs.is-a.dev/rides/cityglide_transfer can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "MetroPass Experiences",
+      "url": "https://pnrs.is-a.dev/experiences/",
+      "manifest": {
+        "url": "https://pnrs.is-a.dev/experiences/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "metropass_experiences",
+      "networkFile": {
+        "url": "https://pnrs.is-a.dev/experiences/metropass_experiences.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "experience_curator",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "search_experiences",
+        "book_experience_pass",
+        "get_available_catalog"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://pnrs.is-a.dev/experiences/metropass_experiences can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "ArcadeGuild",
+      "url": "https://joyy28879-netizen.github.io/indie-arcade-agentic/",
+      "manifest": {
+        "url": "https://joyy28879-netizen.github.io/indie-arcade-agentic/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "arcade_concierge",
+      "networkFile": {
+        "url": "https://joyy28879-netizen.github.io/indie-arcade-agentic/arcade_concierge.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 4,
+      "frontAgent": "arcade_concierge",
+      "model": "gpt-4.1-mini",
+      "partnerNetworks": 2,
+      "mcps": 0,
+      "declaredActions": [
+        "get_guild_state",
+        "filter_jams",
+        "check_license_matrix",
+        "add_to_shortlist",
+        "launch_arcade_challenge",
+        "record_arcade_score",
+        "export_jam_plan"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": false,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 1,
+        "errors": [
+          "The bridge page at https://joyy28879-netizen.github.io/indie-arcade-agentic/bridge/action-bridge.html loads no module script, so it never answers a caller.",
+          "The bridge's manifest at https://joyy28879-netizen.github.io/indie-arcade-agentic/bridge/agent-manifest.json has no networks[0].name, so the bridge stops before it answers a caller.",
+          "The bridge's manifest at https://joyy28879-netizen.github.io/indie-arcade-agentic/bridge/agent-manifest.json has actions.version undefined, so the bridge stops before it answers a caller. It must be 1."
+        ],
+        "warnings": [],
+        "verdict": "FAILED with 3 error(s)."
+      }
+    },
+    {
+      "name": "CommonTable",
+      "url": "https://commontable.pages.dev/",
+      "manifest": {
+        "url": "https://commontable.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "commontable",
+      "networkFile": {
+        "url": "https://commontable.pages.dev/commontable.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "commontable",
+      "model": "deepseek/deepseek-v4-flash",
+      "partnerNetworks": 4,
+      "mcps": 0,
+      "declaredActions": [
+        "get_case",
+        "put_proposal_on_table",
+        "put_term_on_table",
+        "record_desk_answers"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://commontable.pages.dev/bridge/action-bridge.html redirects to https://commontable.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://commontable.pages.dev/commontable can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "CommonTable official creditors desk",
+      "url": "https://commontable-occ.pages.dev/",
+      "manifest": {
+        "url": "https://commontable-occ.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "occ_desk",
+      "networkFile": {
+        "url": "https://commontable-occ.pages.dev/occ_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "occ_desk",
+      "model": "deepseek/deepseek-v4-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "find_conditions"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://commontable-occ.pages.dev/bridge/action-bridge.html redirects to https://commontable-occ.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://commontable-occ.pages.dev/occ_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "CommonTable bondholders desk",
+      "url": "https://commontable-bondholders.pages.dev/",
+      "manifest": {
+        "url": "https://commontable-bondholders.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "bondholders_desk",
+      "networkFile": {
+        "url": "https://commontable-bondholders.pages.dev/bondholders_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "bondholders_desk",
+      "model": "deepseek/deepseek-v4-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "find_conditions"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://commontable-bondholders.pages.dev/bridge/action-bridge.html redirects to https://commontable-bondholders.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://commontable-bondholders.pages.dev/bondholders_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "CommonTable Ethiopia desk",
+      "url": "https://commontable-ethiopia.pages.dev/",
+      "manifest": {
+        "url": "https://commontable-ethiopia.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "ministry_desk",
+      "networkFile": {
+        "url": "https://commontable-ethiopia.pages.dev/ministry_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "ministry_desk",
+      "model": "deepseek/deepseek-v4-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "find_conditions"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://commontable-ethiopia.pages.dev/bridge/action-bridge.html redirects to https://commontable-ethiopia.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://commontable-ethiopia.pages.dev/ministry_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "CommonTable IMF desk",
+      "url": "https://commontable-imf.pages.dev/",
+      "manifest": {
+        "url": "https://commontable-imf.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "imf_desk",
+      "networkFile": {
+        "url": "https://commontable-imf.pages.dev/imf_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "imf_desk",
+      "model": "deepseek/deepseek-v4-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "find_conditions"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://commontable-imf.pages.dev/bridge/action-bridge.html redirects to https://commontable-imf.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://commontable-imf.pages.dev/imf_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Agent Porter",
+      "url": "https://agent-porter-site.vercel.app/",
+      "manifest": {
+        "url": "https://agent-porter-site.vercel.app/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "agent_porter",
+      "networkFile": {
+        "url": "https://agent-porter-site.vercel.app/agent_porter.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "porter_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_porter_state",
+        "load_example",
+        "load_github_folder",
+        "set_input_files",
+        "undo_input_files",
+        "set_options",
+        "convert_files",
+        "get_output_file",
+        "check_network",
+        "export_network",
+        "get_exported_file",
+        "list_formats",
+        "convert_agent_config"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://agent-porter-site.vercel.app/agent_porter can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "SVA Open Agentic Web Node",
+      "url": "https://eyeoverthink.github.io/sva-agentic-web/",
+      "manifest": {
+        "url": "https://eyeoverthink.github.io/sva-agentic-web/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": false,
+      "problems": [
+        "Agent 'trust_coordinator' references missing tool 'website_publish_signed_attestation'.",
+        "Agent 'privacy_sentinel' references missing tool 'website_seal_untrusted_text'.",
+        "Agent 'receipt_arbiter' references missing tool 'website_verify_execution_receipt'.",
+        "Agent 'epistemic_judge' references missing tool 'website_audit_epistemic_claims'."
+      ]
+    },
+    {
+      "name": "RecallDesk",
+      "url": "https://webinstudio-plugins.github.io/recalldesk/",
+      "manifest": {
+        "url": "https://webinstudio-plugins.github.io/recalldesk/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "recall_desk",
+      "networkFile": {
+        "url": "https://webinstudio-plugins.github.io/recalldesk/recall_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 2,
+      "frontAgent": "recall_desk_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_desk_state",
+        "search_fda_recalls",
+        "search_cpsc_recalls",
+        "decode_vehicle_vin",
+        "add_watchlist_item",
+        "remove_watchlist_item",
+        "issue_safety_packet"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://webinstudio-plugins.github.io/recalldesk/recall_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "One Notice",
+      "url": "https://one-notice.sweet-mode-34ca.workers.dev/",
+      "manifest": {
+        "url": "https://one-notice.sweet-mode-34ca.workers.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "one_notice",
+      "networkFile": {
+        "url": "https://one-notice.sweet-mode-34ca.workers.dev/one_notice.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 3,
+      "frontAgent": "move_desk",
+      "model": "anthropic/claude-haiku-5.5",
+      "partnerNetworks": 3,
+      "mcps": 0,
+      "declaredActions": [
+        "get_move",
+        "set_plan",
+        "send_notice",
+        "get_receipts"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": null
+      },
+      "bridgeSharesActions": false,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://one-notice.sweet-mode-34ca.workers.dev/one_notice can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Knot Verified",
+      "url": "https://connectknot.com/verified/",
+      "manifest": {
+        "url": "https://connectknot.com/verified/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "knot_verified",
+      "networkFile": {
+        "url": "https://connectknot.com/verified/knot_verified.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 3,
+      "frontAgent": "verified_concierge",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 1,
+      "declaredActions": [
+        "get_directory_state",
+        "search_targets",
+        "get_target_details",
+        "get_policy_drift",
+        "probe_url_in_browser",
+        "filter_directory_table",
+        "open_github_pr_draft"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://connectknot.com/verified/bridge/action-bridge.html redirects to https://connectknot.com/verified/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://connectknot.com/verified/knot_verified can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Resilient Open Web Concierge",
+      "url": "https://knot-verified-concierge.pages.dev/",
+      "manifest": {
+        "url": "https://knot-verified-concierge.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "resilient_concierge",
+      "networkFile": {
+        "url": "https://knot-verified-concierge.pages.dev/resilient_concierge.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "resilient_router",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_router_state",
+        "simulate_candidate_endpoints",
+        "record_routing_receipt"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://knot-verified-concierge.pages.dev/bridge/action-bridge.html redirects to https://knot-verified-concierge.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://knot-verified-concierge.pages.dev/resilient_concierge can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Soi",
+      "url": "https://soi-light-table.pages.dev/",
+      "manifest": {
+        "url": "https://soi-light-table.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "soi",
+      "networkFile": {
+        "url": "https://soi-light-table.pages.dev/soi.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 2,
+      "frontAgent": "soi_guide",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 3,
+      "mcps": 0,
+      "declaredActions": [
+        "get_case",
+        "record_terms",
+        "apply_desk_rules",
+        "record_agency_answer",
+        "record_agency_positions",
+        "erase_case"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://soi-light-table.pages.dev/soi can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Open Agentic Guard",
+      "url": "https://xgbtxy.github.io/open-agentic-guard/",
+      "manifest": {
+        "url": "https://xgbtxy.github.io/open-agentic-guard/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "open_agentic_guard",
+      "networkFile": {
+        "url": "https://xgbtxy.github.io/open-agentic-guard/agent-network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 3,
+      "frontAgent": "context_intake",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "scan_untrusted_context",
+        "audit_agent_network",
+        "get_guard_capabilities"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://xgbtxy.github.io/open-agentic-guard/open_agentic_guard can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "CiteGuard Desk",
+      "url": "https://citeguard-desk.netlify.app/",
+      "manifest": {
+        "url": "https://citeguard-desk.netlify.app/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "citeguard_desk",
+      "networkFile": {
+        "url": "https://citeguard-desk.netlify.app/citeguard_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 3,
+      "frontAgent": "citeguard_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_desk_state",
+        "audit_doi",
+        "audit_bibtex_batch",
+        "add_paper_to_audit",
+        "remove_paper_from_audit",
+        "seal_integrity_receipt",
+        "verify_integrity_receipt"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": null
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://citeguard-desk.netlify.app/citeguard_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "VenueLedger",
+      "url": "https://venueledger-desk.netlify.app/",
+      "manifest": {
+        "url": "https://venueledger-desk.netlify.app/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "venueledger_desk",
+      "networkFile": {
+        "url": "https://venueledger-desk.netlify.app/venueledger_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 3,
+      "frontAgent": "venueledger_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_ledger_state",
+        "lookup_venue",
+        "add_venue_watchlist",
+        "remove_venue_watchlist",
+        "export_venue_dossier",
+        "verify_venue_dossier"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": null
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://venueledger-desk.netlify.app/venueledger_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Opportunity Compass",
+      "url": "https://opportunity-compass.github.io",
+      "manifest": {
+        "url": "https://opportunity-compass.github.io/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "opportunity_compass",
+      "networkFile": {
+        "url": "https://opportunity-compass.github.io/opportunity_compass.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 2,
+      "frontAgent": "compass_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 4,
+      "mcps": 0,
+      "declaredActions": [
+        "get_found_calls",
+        "search_found_calls"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://opportunity-compass.github.io/opportunity_compass can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Counterparty Check",
+      "url": "https://foxapis.com/agentic/",
+      "manifest": {
+        "url": "https://foxapis.com/agentic/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "counterparty_check",
+      "networkFile": {
+        "url": "https://foxapis.com/agentic/counterparty_check.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 3,
+      "frontAgent": "counterparty_desk",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "check_company",
+        "check_chosen_company",
+        "get_page_state",
+        "open_saved_example"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://foxapis.com/agentic/bridge/action-bridge.html redirects to https://foxapis.com/agentic/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://foxapis.com/agentic/counterparty_check can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Invoice Desk",
+      "url": "https://foxapis.com/agentic-caller/",
+      "manifest": {
+        "url": "https://foxapis.com/agentic-caller/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "invoice_desk",
+      "networkFile": {
+        "url": "https://foxapis.com/agentic-caller/invoice_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "invoice_desk",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_invoice"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": false,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://foxapis.com/agentic-caller/bridge/action-bridge.html redirects to https://foxapis.com/agentic-caller/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://foxapis.com/agentic-caller/invoice_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "FlightRights Desk",
+      "url": "https://xianshishiyitouzhu-blip.github.io/flight-rights-desk/",
+      "manifest": {
+        "url": "https://xianshishiyitouzhu-blip.github.io/flight-rights-desk/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": false,
+      "problems": [
+        "Agent 'flight_rights_concierge' references missing tool 'statute_desk'.",
+        "Agent 'eligibility_analyst' references missing tool 'website_calculate_flight_compensation'.",
+        "Agent 'evidence_auditor' references missing tool 'website_audit_claim_evidence'.",
+        "Agent 'claim_drafter' references missing tool 'website_create_claim_docket'."
+      ]
+    },
+    {
+      "name": "MailAuth Atlas",
+      "url": "https://xianshishiyitouzhu-blip.github.io/mailauth-atlas/",
+      "manifest": {
+        "url": "https://xianshishiyitouzhu-blip.github.io/mailauth-atlas/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": false,
+      "problems": [
+        "Agent 'postmaster_front' references missing tool 'rfc_mail_verifier'.",
+        "Agent 'postmaster_front' references missing tool 'shutdown_clerk'.",
+        "Agent 'postmaster_front' references missing tool 'agent_customs'.",
+        "Agent 'postmaster_front' references missing tool 'agent_atlas'.",
+        "Agent 'postmaster_front' references missing tool 'nanda_seal_verifier'.",
+        "Agent 'postmaster_front' references missing tool 'wwaw_guide'."
+      ]
+    },
+    {
+      "name": "Little Oven Pizza (Conveyor)",
+      "url": "https://conveyor-pizza.pages.dev/",
+      "manifest": {
+        "url": "https://conveyor-pizza.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "little_oven_pizza",
+      "networkFile": {
+        "url": "https://conveyor-pizza.pages.dev/little_oven_pizza.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "little_oven_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_restaurant_state",
+        "add_to_cart",
+        "set_cart_quantities",
+        "place_demo_order",
+        "authorize_delivery",
+        "record_delivery",
+        "place_order"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://conveyor-pizza.pages.dev/bridge/action-bridge.html redirects to https://conveyor-pizza.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://conveyor-pizza.pages.dev/little_oven_pizza can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Conveyor Courier",
+      "url": "https://conveyor-courier.pages.dev/",
+      "manifest": {
+        "url": "https://conveyor-courier.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "courier_dispatch",
+      "networkFile": {
+        "url": "https://conveyor-courier.pages.dev/courier_dispatch.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "courier_desk_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_dispatch_state",
+        "request_quote",
+        "lookup_job",
+        "cancel_job",
+        "confirm_dispatch"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://conveyor-courier.pages.dev/bridge/action-bridge.html redirects to https://conveyor-courier.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://conveyor-courier.pages.dev/courier_dispatch can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Get My Discovery",
+      "url": "https://agent.28usc1782.com/",
+      "manifest": {
+        "url": "https://agent.28usc1782.com/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "get_my_discovery",
+      "networkFile": {
+        "url": "https://agent.28usc1782.com/get_my_discovery.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "discovery_intake",
+      "model": "qwen4:35b-a3b",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_site_facts",
+        "read_guide",
+        "fill_consultation_form",
+        "submit_consultation"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://agent.28usc1782.com/bridge/action-bridge.html redirects to https://agent.28usc1782.com/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://agent.28usc1782.com/get_my_discovery can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Estate & Elder Law Attorney Directory",
+      "url": "https://agent.leatherlawoffice.com/",
+      "manifest": {
+        "url": "https://agent.leatherlawoffice.com/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "estate_attorney_directory",
+      "networkFile": {
+        "url": "https://agent.leatherlawoffice.com/estate_attorney_directory.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "attorney_finder",
+      "model": "qwen4:35b-a3b",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "find_attorneys",
+        "get_listing_options"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://agent.leatherlawoffice.com/bridge/action-bridge.html redirects to https://agent.leatherlawoffice.com/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://agent.leatherlawoffice.com/estate_attorney_directory can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Lex.NY",
+      "url": "https://lex.banksyai.com/",
+      "manifest": {
+        "url": "https://lex.banksyai.com/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "lex_ny_research",
+      "networkFile": {
+        "url": "https://lex.banksyai.com/lex_ny_research.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "ny_law_researcher",
+      "model": "qwen4:35b-a3b",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "search_ny_law",
+        "check_citations"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://lex.banksyai.com/bridge/action-bridge.html redirects to https://lex.banksyai.com/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://lex.banksyai.com/lex_ny_research can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Banksy AI Image Maker",
+      "url": "https://img.banksyai.com/",
+      "manifest": {
+        "url": "https://img.banksyai.com/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "image_maker",
+      "networkFile": {
+        "url": "https://img.banksyai.com/image_maker.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "image_maker",
+      "model": "qwen4:35b-a3b",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "make_image"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://img.banksyai.com/bridge/action-bridge.html redirects to https://img.banksyai.com/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://img.banksyai.com/image_maker can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Banksy AI Agent Hub",
+      "url": "https://agents.banksyai.com/",
+      "manifest": {
+        "url": "https://agents.banksyai.com/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "agent_hub",
+      "networkFile": {
+        "url": "https://agents.banksyai.com/agent_hub.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "hub_router",
+      "model": "qwen4:35b-a3b",
+      "partnerNetworks": 11,
+      "mcps": 0,
+      "declaredActions": [
+        "list_services",
+        "find_a2a_agents",
+        "check_a2a_task",
+        "ask_a2a_agent"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://agents.banksyai.com/bridge/action-bridge.html redirects to https://agents.banksyai.com/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://agents.banksyai.com/agent_hub can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "PantryGuard Desk",
+      "url": "https://taffy92.github.io/pantryguard-desk/",
+      "manifest": {
+        "url": "https://taffy92.github.io/pantryguard-desk/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "pantryguard_desk",
+      "networkFile": {
+        "url": "https://taffy92.github.io/pantryguard-desk/pantryguard_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 2,
+      "frontAgent": "pantryguard_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 2,
+      "mcps": 0,
+      "declaredActions": [
+        "get_desk_state",
+        "lookup_food_product",
+        "audit_ingredients",
+        "check_fda_food_recalls",
+        "save_pantry_item",
+        "seal_safety_dossier"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://taffy92.github.io/pantryguard-desk/pantryguard_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "VeriWeb",
+      "url": "https://m1vj.github.io/agentic-proof-web/",
+      "manifest": {
+        "url": "https://m1vj.github.io/agentic-proof-web/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "veriweb_verification",
+      "networkFile": {
+        "url": "https://m1vj.github.io/agentic-proof-web/veriweb_verification.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 4,
+      "frontAgent": "verification_orchestrator",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_workbench_state",
+        "verify_claim_grounding",
+        "verify_email_auth",
+        "show_sample_receipt",
+        "get_receipt"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://m1vj.github.io/agentic-proof-web/veriweb_verification can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "AdditiveAtlas",
+      "url": "https://taffy92.github.io/additive-atlas/",
+      "manifest": {
+        "url": "https://taffy92.github.io/additive-atlas/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "additive_atlas",
+      "networkFile": {
+        "url": "https://taffy92.github.io/additive-atlas/additive_atlas.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "additive_atlas_oracle",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_atlas_registry",
+        "lookup_additive",
+        "compare_jurisdictions",
+        "screen_ingredient_additives",
+        "save_additive_to_brief",
+        "seal_regulatory_certificate"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://taffy92.github.io/additive-atlas/additive_atlas can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "The Olan Alum-int Assistant",
+      "url": "https://theolan-agentified.vercel.app/",
+      "manifest": {
+        "url": "https://theolan-agentified.vercel.app/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "olan_assistant",
+      "networkFile": {
+        "url": "https://theolan-agentified.vercel.app/olan_assistant.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "olan_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_site_state",
+        "get_services",
+        "search_products",
+        "get_gallery",
+        "estimate_price",
+        "get_available_slots",
+        "book_site_visit",
+        "get_my_bookings",
+        "get_my_orders",
+        "send_contact_message"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://theolan-agentified.vercel.app/olan_assistant can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Agentify Wizard",
+      "url": "https://agentify-wizard.vercel.app/",
+      "manifest": {
+        "url": "https://agentify-wizard.vercel.app/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "wizard_assistant",
+      "networkFile": {
+        "url": "https://agentify-wizard.vercel.app/wizard_assistant.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "wizard_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_wizard_state",
+        "get_inventory",
+        "get_action_map",
+        "get_generated_files",
+        "update_action_effect",
+        "generate_bundle"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://agentify-wizard.vercel.app/wizard_assistant can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Reading Desk",
+      "url": "https://changgi.github.io/reading-desk/",
+      "manifest": {
+        "url": "https://changgi.github.io/reading-desk/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "reading_desk",
+      "networkFile": {
+        "url": "https://changgi.github.io/reading-desk/reading_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 3,
+      "frontAgent": "reading_desk_guide",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 2,
+      "declaredActions": [
+        "get_desk_state",
+        "open_document",
+        "add_quote",
+        "remove_quote",
+        "compose_card",
+        "record_rights_check",
+        "seal_card"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://changgi.github.io/reading-desk/reading_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "cf-x402-mcp Agentware Hub",
+      "url": "https://cf-x402-mcp.yan8925298.workers.dev/agentic-web",
+      "loads": false,
+      "error": "https://cf-x402-mcp.yan8925298.workers.dev/agentic-web/agent-manifest.json answered HTTP 404."
+    },
+    {
+      "name": "QuorumBus",
+      "url": "https://marsone507-jpg.github.io/quorumbus/",
+      "manifest": {
+        "url": "https://marsone507-jpg.github.io/quorumbus/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "quorum_bus",
+      "networkFile": {
+        "url": "https://marsone507-jpg.github.io/quorumbus/quorum_bus.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 2,
+      "frontAgent": "quorum_dispatcher",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 0,
+      "mcps": 0,
+      "declaredActions": [
+        "get_bus_state",
+        "run_adversarial_audit",
+        "stage_dossier",
+        "seal_signoff_receipt"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://marsone507-jpg.github.io/quorumbus/quorum_bus can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Rulecard",
+      "url": "https://rulecard-desk.vercel.app/",
+      "manifest": {
+        "url": "https://rulecard-desk.vercel.app/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "rulecard_desk",
+      "networkFile": {
+        "url": "https://rulecard-desk.vercel.app/rulecard_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "desk_assistant",
+      "model": "anthropic/claude-haiku-5-5",
+      "partnerNetworks": 4,
+      "mcps": 0,
+      "declaredActions": [
+        "get_calls",
+        "get_situation",
+        "local_time"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": false,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "desk_assistant uses link slot \"added_call_1\": an unbound slot makes this site's chat ask the visitor for a URL.",
+          "desk_assistant uses link slot \"added_call_2\": an unbound slot makes this site's chat ask the visitor for a URL."
+        ],
+        "verdict": "OK: https://rulecard-desk.vercel.app/rulecard_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "SolarSense Desk",
+      "url": "https://taffy92.github.io/solarsense-desk/",
+      "manifest": {
+        "url": "https://taffy92.github.io/solarsense-desk/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "solarsense_desk",
+      "networkFile": {
+        "url": "https://taffy92.github.io/solarsense-desk/solarsense_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 2,
+      "frontAgent": "solarsense_advisor",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 2,
+      "mcps": 0,
+      "declaredActions": [
+        "get_solar_desk_state",
+        "fetch_live_solar_irradiance",
+        "estimate_pv_payback",
+        "compare_battery_scenarios",
+        "save_solar_scenario",
+        "seal_rfp_specification"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://taffy92.github.io/solarsense-desk/solarsense_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "ServiceBridge",
+      "url": "https://servicebridge-zeta.vercel.app/",
+      "manifest": {
+        "url": "https://servicebridge-zeta.vercel.app/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "service_broker",
+      "networkFile": {
+        "url": "https://servicebridge-zeta.vercel.app/service_broker.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 3,
+      "frontAgent": "service_broker_front",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_site_state",
+        "analyze_public_site",
+        "update_quote_request"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://servicebridge-zeta.vercel.app/service_broker can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Already Decided",
+      "url": "https://muratbhh222-hub.github.io/already-decided/",
+      "manifest": {
+        "url": "https://muratbhh222-hub.github.io/already-decided/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "already_decided",
+      "networkFile": {
+        "url": "https://muratbhh222-hub.github.io/already-decided/already_decided.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "already_decided_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "check_proposal",
+        "list_decisions",
+        "get_site_state"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://muratbhh222-hub.github.io/already-decided/already_decided can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "KeyCheck",
+      "url": "https://aidless.github.io/open-agentic-web-keycheck/",
+      "manifest": {
+        "url": "https://aidless.github.io/open-agentic-web-keycheck/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "keycheck_rentals",
+      "networkFile": {
+        "url": "https://aidless.github.io/open-agentic-web-keycheck/keycheck_rentals.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 2,
+      "frontAgent": "rental_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_rental_state",
+        "estimate_move_in_cost",
+        "set_shortlist",
+        "request_viewing"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://aidless.github.io/open-agentic-web-keycheck/keycheck_rentals can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "ColdRelay Desk",
+      "url": "https://coldrelay-desk.pages.dev/",
+      "manifest": {
+        "url": "https://coldrelay-desk.pages.dev/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "loads": true,
+      "network": "coldrelay_desk",
+      "networkFile": {
+        "url": "https://coldrelay-desk.pages.dev/coldrelay_desk.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json"
+      },
+      "agents": 1,
+      "frontAgent": "coldrelay_desk_orchestrator",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 3,
+      "mcps": 0,
+      "declaredActions": [
+        "get_desk_state",
+        "set_mandate",
+        "solve_coalition",
+        "commit_coalition_hold"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [
+          "The bridge page at https://coldrelay-desk.pages.dev/bridge/action-bridge.html redirects to https://coldrelay-desk.pages.dev/bridge/action-bridge. The runtime follows it."
+        ],
+        "verdict": "OK: https://coldrelay-desk.pages.dev/coldrelay_desk can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "EuroStudy & Mobility Agentic Navigator",
+      "url": "https://luj704209-coder.github.io/eurostudy-oaw-navigator/",
+      "manifest": {
+        "url": "https://luj704209-coder.github.io/eurostudy-oaw-navigator/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "eurostudy_navigator",
+      "networkFile": {
+        "url": "https://luj704209-coder.github.io/eurostudy-oaw-navigator/eurostudy_navigator.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "navigator_concierge",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_plan_state",
+        "set_destination",
+        "add_budget_item",
+        "remove_budget_item",
+        "toggle_checklist_item",
+        "submit_mobility_dossier"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://luj704209-coder.github.io/eurostudy-oaw-navigator/eurostudy_navigator can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Dalbit Express",
+      "url": "https://piaryyoon-ux.github.io/dalbit-express/",
+      "manifest": {
+        "url": "https://piaryyoon-ux.github.io/dalbit-express/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "dalbit_dispatch",
+      "networkFile": {
+        "url": "https://piaryyoon-ux.github.io/dalbit-express/dalbit_dispatch.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 2,
+      "frontAgent": "dalbit_dispatcher",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_delivery_state",
+        "quote_delivery",
+        "book_pickup",
+        "track_parcel"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://piaryyoon-ux.github.io/dalbit-express/dalbit_dispatch can be called from https://nataliamw.github.io."
+      }
+    },
+    {
+      "name": "Bandal Market",
+      "url": "https://piaryyoon-ux.github.io/bandal-market/",
+      "manifest": {
+        "url": "https://piaryyoon-ux.github.io/bandal-market/agent-manifest.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "loads": true,
+      "network": "bandal_market",
+      "networkFile": {
+        "url": "https://piaryyoon-ux.github.io/bandal-market/bandal_market.network.json",
+        "status": 200,
+        "allowOrigin": "*",
+        "contentType": "application/json; charset=utf-8"
+      },
+      "agents": 1,
+      "frontAgent": "bandal_market_assistant",
+      "model": "alibaba/qwen3.8-flash",
+      "partnerNetworks": 1,
+      "mcps": 0,
+      "declaredActions": [
+        "get_shop_state",
+        "check_order",
+        "reserve_order"
+      ],
+      "hasBridge": true,
+      "bridge": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "bridgeSharesActions": true,
+      "links": {
+        "status": 200,
+        "allowOrigin": "*"
+      },
+      "conformance": {
+        "exitCode": 0,
+        "errors": [],
+        "warnings": [],
+        "verdict": "OK: https://piaryyoon-ux.github.io/bandal-market/bandal_market can be called from https://nataliamw.github.io."
+      }
+    }
+  ]
+}

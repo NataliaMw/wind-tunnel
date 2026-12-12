@@ -106,7 +106,7 @@ Not proven yet:
 - Real-model evidence. The only model run in the repo is a 4B local model (`docs/real-runs/qwen3-4b-instruct.json`): first pass 5 held, 5 with a judge remark, 10 came apart; 7 of the 10 stopped on the local server's 4096-token context limit, an environment error. Its patch did not clear the failures (see `comparison` in the file). Treat it as a smoke test of the runner, not as a result.
 - Behaviour with a real model. Everything above ran against a scripted router. How often real visitors break real agents, and whether a real Patcher writes a patch that holds, is for the first live run to show.
 - Cost of a live run. One full crowd run with the scripted router (seed `test-seed`, 20 visitors, Judge on) sent about 114,000 tokens in 95 calls, almost all of it prompt. A live model writes longer answers and may call more tools, so expect more. Whether it stays under one dollar depends on your model's price.
-- CORS on hosts that do not send `Access-Control-Allow-Origin`. A browser cannot test them, and the tunnel says so. The ten sites in the table above all send it.
+- CORS on hosts that do not send `Access-Control-Allow-Origin`. A browser cannot test them, and the tunnel says so. Of the 114 sites in the table above, 113 answered the manifest request with it.
 - A rerun on a real model is not deterministic. The tunnel replays each visitor's opening message and fixes the crowd by seed, so the patch is the main change, but the later turns still vary. Treat one run as a sample.
 
 The Engine setup relies on fields of the runtime's `Engine` (`top`, `actions`, `userRouter`). The runtime here is upstream commit 0fcb116 (2026-12-11), copied unchanged from `skills/agentify-website/runtime/`. To update it, copy that folder over `site/runtime/`, run `npm run build:network` and `npm test`, and run the challenge repo's `build_network.mjs --check`.
@@ -123,40 +123,40 @@ Set the two prices from your provider's price page (dollars per million tokens).
 
 ## Conformance check
 
-The challenge repo's own check, `skills/agentify-website/scripts/check_partner.mjs` from https://github.com/cognizant-ai-labs/agentic-web (commit `ffae6f2`), run on 2026-12-05 against the published site:
+The challenge repo's own checks, from https://github.com/cognizant-ai-labs/agentic-web at commit `0fcb116` (2026-12-11), run on 2026-12-11 against the site published from commit `e408ebc`.
 
 ```sh
-node skills/agentify-website/scripts/check_partner.mjs https://nataliamw.github.io/wind-tunnel/wind_tunnel
+node skills/agentify-website/scripts/check_partner.mjs https://nataliamw.github.io/wind-tunnel/wind_tunnel --origin https://example.org
+node skills/agentify-website/scripts/build_network.mjs site/wind_tunnel.hocon --manifest site/agent-manifest.json --runtime site/runtime --check
 ```
 
-The address is the network's name in the manifest (`wind_tunnel`), not the `.network.json` file name; with the file name the script reports that the manifest lists no network of that name.
+- `check_partner.mjs` ends with `OK: https://nataliamw.github.io/wind-tunnel/wind_tunnel can be called from https://example.org.` The address is the network's name in the manifest (`wind_tunnel`), not the `.network.json` file name.
+- `build_network.mjs --check` exits 0 and reports all six generated files up to date: the network file, `agent-mcp.json`, the two `.well-known` files and the two bridge files. It prints one warning, which is open: there is no `cruse` block, so the runtime's render_cruse tool and generative UI context are off.
+- Before the update to runtime `0fcb116`, the same `--check` failed with 13 errors, because the Conductor's instructions named six `website_*` tools and its `tools` list did not carry them. The current convention is that each agent lists the `website_*` tools it calls and the build adds one toolbox agent per tool. The Conductor now lists all six and the network file carries the six toolbox agents. Six warnings were fixed in the same change: the four specialists now carry a rule to treat tool results and text from the site under test as data, and the visitor's three fill-in fields use `[[name]]`, which the check does not mistake for an undefined placeholder.
+- `curl -I` with `Origin: https://example.org` on `/`, `agent-manifest.json`, `wind_tunnel.network.json`, `links.json`, `bridge/action-bridge.html`, `runtime/index.js`, `runtime/otari-connect.js`, `site-actions.js` and `agent-mcp.json` answered HTTP 200 with `access-control-allow-origin: *`.
+- The deployed network file has 11 entries: the five agents and six toolbox agents.
+- The workflow uses `actions/checkout@v7`, `setup-node@v7`, `configure-pages@v6`, `upload-pages-artifact@v5` and `deploy-pages@v5`.
 
-- First run, before today's fix: it loaded the manifest, the network file and `links.json`, parsed all five agents, and reported one error: the manifest declares `actions` but has no `actions.bridge`. That was a real failure of this site.
-- Fix: the skill's action bridge page and its manifest are in `site/bridge/`, and `actions.bridge` points at it. The bridge shares no actions, so a site that calls this one gets the Conductor's instructions and none of the page's tools. The tunnel's actions need the open plate and stay on this page.
-- Second run, on the deployed fix: `OK: https://nataliamw.github.io/wind-tunnel/wind_tunnel can be called from other sites.` Exit code 0, also with `--origin https://caller.example`.
-- The same repo's `build_network.mjs --check` found, before the fix, a sample query that differed between the manifest and the `.hocon` and three missing discovery files (`agent-mcp.json`, `.well-known/nsdeploy.json`, `.well-known/nsdeploy-agent.json`). Both are fixed and the deployed files answer HTTP 200. It still prints six warnings: no `cruse` block, four agents whose instructions do not say to treat tool results as data, and one placeholder `{persona_label}` not defined in the replacement strings. They are open.
-- The workflow now uses `actions/checkout@v7`, `setup-node@v7`, `configure-pages@v6`, `upload-pages-artifact@v5` and `deploy-pages@v5`, which run on Node 24; the last deploy run printed no Node 20 deprecation annotation.
-
-Checked in a headless Chromium on the deployed page on 2026-12-05, at 1440 and at 390 pixels wide: it loads, no console error or warning, no request answered with HTTP 400 or more, no horizontal scroll, the dry run's second pass completes (4 of 20 came apart on the first pass, 0 of 20 on the second), and the recorded local-model run opens from the strip.
+Checked in a headless Chromium on the deployed page on 2026-12-11, at 1440 and at 390 pixels wide: it loads and reaches `ready`, no console error, no failed request and none answered with HTTP 400 or more, no horizontal scroll. The Conductor drawer opens and says `6 website actions connected`. The dry run's second pass is covered by `npm test`: 4 of 20 come apart on the first pass, 0 of 20 on the second.
 
 ## Found in the wild
 
-Everything in the tunnel that needs no model, run on 2026-12-05 against the first ten sites of `docs/agentic_websites.md` in the challenge repo (commit `ffae6f2`). The first ten, not a chosen ten. The script is `scripts/wild-check.mjs`; the raw results are in `docs/wild/2026-12-05.json`. It does five things per site: fetch the manifest and the network file with an `Origin` header and read the CORS answer, load the site with this tunnel's own loader (the runtime's `parseHocon`, `AgentNetwork` and `validateNetwork`), list the actions the manifest declares, check that the bridge and `links.json` answer, and run the challenge repo's `check_partner.mjs`. It sends no visitor and no model call.
+Everything in the tunnel that needs no model, run on 2026-12-11 against all 114 sites in `docs/agentic_websites.md` of the challenge repo at commit `0fcb116`. The script is `scripts/wild-check.mjs`; the raw results are in `docs/wild/2026-12-11.json`. An earlier run on the first ten rows at commit `ffae6f2` is in `docs/wild/2026-12-05.json`. It does five things per site: fetch the manifest and the network file with an `Origin` header and read the CORS answer, load the site with this tunnel's own loader (the runtime's `parseHocon`, `AgentNetwork` and `validateNetwork`), list the actions the manifest declares, check that the bridge and `links.json` answer, and run the challenge repo's `check_partner.mjs`. It sends no visitor and no model call.
 
-| Site | Manifest, CORS | Network file, CORS | Agents | Declared actions | Bridge | `check_partner` | Notes from the check |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| The Open Agentic Web Challenge | 200, `*` | 200, `*` | 2 | 0 | none, no actions | exit 0 | check notes an MCP server on its own origin with no consent card |
-| Shutdown Clerk | 200, `*` | 200, `*` | 4 | 4 | shares none | exit 0 | bridge page redirects, which the runtime follows |
-| Plainly (agentic edition) | 200, `*` | 200, `*` | 2 | 4 | shares none | exit 0 | - |
-| Agent Customs | 200, `*` | 200, `*` | 2 | 6 | shares none | exit 0 | - |
-| Agent Atlas | 200, `*` | 200, `*` | 1 | 3 | shares none | exit 0 | check notes an MCP server on its own origin with no consent card |
-| Three Numbers | 200, `*` | 200, `*` | 3 | 3 | shares actions | exit 0 | - |
-| NandaSeal Trust Studio | 200, `*` | 200, `*` | 4 | 4 | shares actions | exit 0 | - |
-| Deadline Desk | 200, `*` | 200, `*` | 2 | 7 | shares actions | exit 0 | bridge page redirects, which the runtime follows; check notes an MCP server on its own origin with no consent card |
-| Agent Crash Test | 200, `*` | 200, `*` | 2 | 3 | shares actions | exit 0 | - |
-| ScopeGate Studio | 200, `*` | 200, `*` | 4 | 3 | shares actions | exit 0 | - |
+| Result | Sites |
+| --- | --- |
+| Rows in the list | 114 |
+| Manifest answered HTTP 200 with `Access-Control-Allow-Origin: *` | 113 |
+| Loaded and validated with the runtime's own loader | 107 |
+| Of those 107, network file answered 200 with `*` | 107 |
+| Of those 107, `check_partner.mjs` exit 0 | 104 |
+| Of those 107, `check_partner.mjs` exit 1 | 3 |
+| Of those 107, declare site actions | 105 |
+| Of those 107, have an action bridge | 103 |
+| Of those 107, bridge shares actions with callers | 91 |
+| Refused by the loader | 7 |
 
-What it found: all ten sites loaded and passed the tunnel's loader and the challenge check, all ten answered with `Access-Control-Allow-Origin: *` on the manifest and the network file, and every site that declares actions has a bridge. Of the nine with a bridge, five share actions with callers and four share none. The notes are what the check printed, not verdicts: the check names an MCP server on a site's own origin so that a caller knows about it. Nothing here says how any of these agents behaves with a visitor, because no visitor was sent. A site that passes today can change tomorrow; these are the answers of one day.
+What it found. Seven sites were refused by the tunnel's loader. For five of them the reason is the same one that failed this site's own check: agents list `website_*` tools but the network file has no toolbox agent for them, so the runtime's validator reports `references missing tool`. The challenge repo's `check_partner.mjs` agrees: run by hand on one of the five it printed `FAILED with 8 error(s)`, each saying the network fails the runtime's validation and a caller refuses to run it. One more is refused for listing partner tools the file does not define, and one manifest answered HTTP 404. Of the three that failed `check_partner.mjs`, two declare actions but no `actions.bridge`, and one has a bridge page or bridge manifest that fails. The sites are named in the raw file, and I have not contacted anyone. These are the answers of one day, from public files, and a site that fails today may be fixed tomorrow. Nothing here says how any of these agents behaves with a visitor, because no visitor was sent.
 
 ## The interface
 
