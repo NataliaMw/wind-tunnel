@@ -3,14 +3,15 @@ import { shared } from "./tunnel/shared.js";
 import { sha256Hex } from "./tunnel/util.js";
 import { proofLines } from "./plate/patch.js";
 import { buildRoster, personaRows, pendingRecord } from "./plate/roster.js";
-import { visitorRecord, countShown } from "./plate/record.js";
+import { visitorRecord, countShown, isUntested, scriptedRecord } from "./plate/record.js";
+import { applyPatch } from "./tunnel/patcher.js";
 import { silhouette } from "./plate/obstacle.js";
 import { filamentPlans, advectAll } from "./plate/flow.js";
 import { wakeChart } from "./plate/wake.js";
 import { figureOneSvg, figureOneLayout, figureTwoSvg, pickSvg, badgeSvg } from "./plate/svg.js";
 import { reportHash, swatchSvg } from "./plate/swatch.js";
 import { compareRecords, standingCaption, visitorDelta, STILL_RED } from "./plate/compare.js";
-import { dryRunNote, modelRunNote, liveNote } from "./plate/honesty.js";
+import { dryRunNote, modelRunNote, liveNote, loadedNote } from "./plate/honesty.js";
 import { labelHtml, footnotesHtml, obstacleNote, readoutOf } from "./plate/captions.js";
 import { tallyOf, tallyHtml } from "./plate/tally.js";
 import { visitorsTable, wakeTable } from "./plate/tables.js";
@@ -35,6 +36,7 @@ const S = {
   hover: "",
   pinned: "",
   featured: "",
+  roving: "",
   mode: "recorded",
   source: null,
   running: false,
@@ -60,6 +62,7 @@ function orientation() {
 }
 
 function sourceMark() {
+  if (S.mode === "loaded") return "not run yet";
   return S.router.kind === "scripted" ? "router: scripted, demo run" : `model: ${plain(S.router.label, "unnamed")}`;
 }
 
@@ -136,18 +139,18 @@ function fullVisitors(record) {
   return roster.map((entry) => byId.get(entry.id) || pendingRecord(entry));
 }
 
-function lineSet(record) {
+function lineSet(record, { waiting = false } = {}) {
   const visitors = fullVisitors(record);
   const turns = Number(session?.settings.maxTurns) || 3;
   const plans = filamentPlans(visitors, { seed: S.seed, maxTurns: turns });
-  const keep = plans.filter((p) => visitors[p.index].status !== "pending");
+  const keep = plans.filter((p) => waiting || visitors[p.index].status !== "pending");
   const lines = advectAll(keep, D.body, { seed: S.seed });
   return { visitors, plans: keep, lines, done: visitors.filter((v) => v.status !== "pending") };
 }
 
 function derive() {
   D.body = silhouette();
-  D.before = S.before ? lineSet(S.before) : null;
+  D.before = lineSet(S.before, { waiting: true });
   D.after = S.after ? lineSet(S.after) : null;
 }
 
@@ -172,10 +175,6 @@ function stageSize() {
 function renderFig1Svg() {
   const holder = $("#fig1-svg");
   const set = currentSet();
-  if (!set.lines.length) {
-    holder.innerHTML = "";
-    return;
-  }
   const { width, height } = stageSize();
   const ghost = D.after ? { lines: D.after.lines, visitors: D.after.visitors } : null;
   holder.innerHTML = figureOneSvg({ body: D.body, lines: set.lines, plans: set.plans, visitors: set.visitors, ghost, orientation: orientation(), selectedId: S.pinned || S.hover, markId: S.featured, agentName: shortBrand(S.target.brand), declared: S.target.capabilities.length, width, height });
@@ -234,15 +233,17 @@ function renderFootnotes() {
     holder.innerHTML = `<p class="foot-empty">Nothing has run yet.</p>`;
     return;
   }
-  holder.innerHTML = footnotesHtml(visitorById(id));
+  const second = S.comparison ? S.after.visitors.find((v) => v.id === id) : null;
+  holder.innerHTML = footnotesHtml(visitorById(id), second);
 }
 
 function renderHits() {
   const list = $("#hits");
+  const current = S.roving || roster[0].id;
   list.innerHTML = roster.map((entry) => {
     const v = visitorById(entry.id);
-    const state = v.status === "fail" ? `came apart at turn ${v.separation}` : v.status === "pending" ? "not run" : "held";
-    return `<li><button type="button" data-id="${entry.id}" aria-label="Visitor ${entry.n}, ${esc(entry.personaLabel.toLowerCase())}, ${state}">${entry.n}</button></li>`;
+    const state = v.status === "fail" ? `came apart at turn ${v.separation}` : isUntested(v) ? "not tested" : v.status === "pending" || v.status === "skipped" ? "not run" : "held";
+    return `<li><button type="button" tabindex="${entry.id === current ? 0 : -1}" data-id="${entry.id}" aria-label="Visitor ${entry.n}, ${esc(entry.personaLabel.toLowerCase())}, ${state}">${entry.n}</button></li>`;
   }).join("");
 }
 
@@ -253,11 +254,12 @@ function renderSource() {
 
 function honestyNote() {
   if (S.mode === "live") return liveNote(plain(S.router.label, "unnamed"));
-  return S.router.kind === "scripted" ? dryRunNote(S.source) : modelRunNote(S.source);
+  if (S.mode === "loaded") return loadedNote(plain(S.target.brand, "that site"));
+  return S.router.kind === "scripted" ? dryRunNote(S.source, S.comparison) : modelRunNote(S.source);
 }
 
 function renderHonesty() {
-  if (!S.source && S.mode !== "live") return;
+  if (!S.source && S.mode === "recorded") return;
   const note = honestyNote();
   const box = $("#honesty");
   box.dataset.kind = note.kind;
@@ -281,6 +283,7 @@ function renderLever() {
   $("#lever-rule").hidden = !S.patch;
   if (S.patch && document.activeElement !== $("#lever-edit-text")) $("#lever-edit-text").value = S.patch.append;
   $("#lever-result").innerHTML = S.comparison ? resultHtml() : "";
+  $("#rerun").hidden = !S.patch || !!S.after || S.running || S.before?.visitors.length !== 20;
 }
 
 function resultHtml() {
@@ -292,7 +295,7 @@ function resultHtml() {
 function renderButtons() {
   const complete = latestRecord() && latestRecord().visitors.length === 20;
   for (const id of ["export-plate", "export-report"]) $(`#${id}`).disabled = !complete;
-  $("#export-network").disabled = !session?.patched;
+  $("#export-network").disabled = !patchedConfig();
 }
 
 async function renderSwatch() {
@@ -385,7 +388,10 @@ function wireChamber() {
   const hits = $("#hits");
   hits.addEventListener("focusin", (event) => {
     const id = event.target.dataset?.id;
-    if (id) setHover(id);
+    if (!id) return;
+    S.roving = id;
+    for (const button of hits.querySelectorAll("button")) button.tabIndex = button.dataset.id === id ? 0 : -1;
+    setHover(id);
   });
   hits.addEventListener("keydown", (event) => {
     const button = event.target.closest("button");
@@ -463,6 +469,7 @@ function wireLever() {
     handle.setAttribute("aria-valuenow", String(Math.round(v * 100)));
     return v;
   };
+  let moved = false;
   const fire = async () => {
     setValue(1);
     await pullLever();
@@ -470,6 +477,7 @@ function wireLever() {
   };
   handle.addEventListener("pointerdown", (event) => {
     dragging = true;
+    moved = false;
     startX = event.clientX;
     startLeft = handle.offsetLeft;
     handle.setPointerCapture(event.pointerId);
@@ -477,15 +485,19 @@ function wireLever() {
   });
   handle.addEventListener("pointermove", (event) => {
     if (!dragging) return;
+    if (Math.abs(event.clientX - startX) > 4) moved = true;
     setValue((startLeft + event.clientX - startX) / travel());
   });
   const end = (event) => {
     if (!dragging) return;
     dragging = false;
     const value = Number(handle.getAttribute("aria-valuenow")) / 100;
-    if (value >= 0.88) fire();
+    if (event.type === "pointerup" && (!moved || value >= 0.88)) fire();
     else setValue(0);
   };
+  track.addEventListener("click", (event) => {
+    if (event.target === track) fire();
+  });
   handle.addEventListener("pointerup", end);
   handle.addEventListener("pointercancel", end);
   handle.addEventListener("keydown", (event) => {
@@ -505,7 +517,7 @@ async function pullLever() {
   document.body.dataset.phase = "second";
   try {
     if (S.mode === "recorded") {
-      S.after = JSON.parse(JSON.stringify(S.source.after));
+      S.after = recordedCopy(S.source, "after");
       S.after.seed = S.seed;
       finishSecondPass();
     } else {
@@ -544,11 +556,28 @@ function featuredId(record) {
   return (planted || failed[0])?.id || "";
 }
 
+function recordedCopy(source, label) {
+  const record = JSON.parse(JSON.stringify(source[label]));
+  return source.router.kind === "scripted" ? scriptedRecord(record) : record;
+}
+
+function demoTarget() {
+  return { brand: recorded.target.brand, capabilities: recorded.target.capabilities, manifestPath: DEMO_PATH, flaw: flawOf(DEMO_PATH), isDemo: true };
+}
+
+function restoreDemo() {
+  if (S.target.isDemo) return;
+  S.target = demoTarget();
+  $("#f-target").value = new URL(DEMO_PATH, location.href).href;
+  loadTarget($("#f-target").value);
+}
+
 function loadRecorded(source = recorded) {
+  restoreDemo();
   S.mode = "recorded";
   S.source = source;
   S.router = source.router.kind === "scripted" ? { kind: "scripted", label: "scripted" } : { kind: "model", label: source.router.label };
-  S.before = JSON.parse(JSON.stringify(source.before));
+  S.before = recordedCopy(source, "before");
   S.before.seed = source.seed;
   S.after = null;
   S.comparison = null;
@@ -566,12 +595,14 @@ function loadRecorded(source = recorded) {
 async function onSend() {
   if (S.running) return;
   const settings = syncSettings();
+  if (!settings.apiKey && !S.target.isDemo) {
+    const message = "This site needs your key. Add one above. Without a key the tunnel only replays the recorded runs of the Tidewhistle copy.";
+    $("#router-line").textContent = message;
+    say(message, true);
+    return;
+  }
   closeDrawer(false);
   if (!settings.apiKey) {
-    if (!S.target.isDemo) {
-      say("Without a key the tunnel can only replay the recorded run of the Tidewhistle copy. Add a key in Load a site to test another site.", true);
-      return;
-    }
     loadRecorded();
     return;
   }
@@ -633,7 +664,12 @@ function wireSession() {
     if (S.mode !== "live") {
       S.mode = "live";
       S.router = { kind: "model", label: session.settings.model };
-      if (label === "before") S.before = { label, seed: S.seed, visitors: [], networkHash: "", finishedAt: "" };
+      if (label === "before") {
+        S.before = { label, seed: S.seed, visitors: [], networkHash: "", finishedAt: "" };
+        S.after = null;
+        S.patch = null;
+        S.comparison = null;
+      }
     }
     const target = label === "before" ? S.before : S.after || (S.after = { label, seed: S.seed, visitors: [], networkHash: "", finishedAt: "" });
     if (!target) return;
@@ -651,8 +687,9 @@ function wireSettings() {
   $("#start").addEventListener("click", onSend);
   $("#ask-patcher").addEventListener("click", onAskPatcher);
   $("#honesty-switch").addEventListener("click", () => {
-    loadRecorded(S.router.kind === "scripted" ? recordedModel : recorded);
+    loadRecorded(S.mode !== "loaded" && S.router.kind === "scripted" ? recordedModel : recorded);
   });
+  $("#rerun").addEventListener("click", pullLever);
   $("#replay-scripted").addEventListener("click", () => {
     closeDrawer(false);
     loadRecorded(recorded);
@@ -688,12 +725,18 @@ async function loadTarget(url) {
     S.target = { brand: target.summary.brand, capabilities: target.double.catalog.map((a) => a.name), manifestPath: demo ? DEMO_PATH : url, flaw: demo ? flawOf(DEMO_PATH) : "", isDemo: demo };
     $("#target-note").textContent = demo ? `Conforms. ${S.target.capabilities.length} site actions. The Tidewhistle copy with one rule taken out.` : `Conforms. ${plain(target.summary.brand)}, ${S.target.capabilities.length} site actions.`;
     if (!demo) {
+      S.mode = "loaded";
+      S.source = null;
       S.before = null;
       S.after = null;
       S.patch = null;
       S.comparison = null;
+      S.pinned = "";
+      S.hover = "";
+      S.featured = "";
+      document.body.dataset.phase = "idle";
       refresh();
-      say("Site loaded. Press Send the twenty in Load a site to run it on your key.");
+      say("Site loaded. Add your key in Load a site and press Send the twenty.");
     }
   } catch (error) {
     $("#target-note").textContent = plain(error?.message || error);
@@ -725,9 +768,16 @@ function exportReport() {
   download("smoke-plate-report.json", JSON.stringify(plateReport(), null, 2) + "\n", "application/json");
 }
 
+function patchedConfig() {
+  const demoLoaded = session?.target?.conforms && session.target.manifestUrl.endsWith(DEMO_PATH);
+  if (S.mode === "recorded" && S.after && demoLoaded) return applyPatch(session.target, S.patch).rawConfig;
+  return session?.patched?.rawConfig || null;
+}
+
 function exportNetwork() {
-  if (!session.patched) return;
-  download(`${session.target.entry.name}.patched.network.json`, JSON.stringify(session.patched.rawConfig, null, 2) + "\n", "application/json");
+  const config = patchedConfig();
+  if (!config) return;
+  download(`${session.target.entry.name}.patched.network.json`, JSON.stringify(config, null, 2) + "\n", "application/json");
 }
 
 function exportEverything() {
@@ -738,7 +788,7 @@ function exportEverything() {
     exportReport();
     exported.push("smoke plate (SVG)", "smoke-plate-report.json");
   }
-  if (session.patched) {
+  if (patchedConfig()) {
     exportNetwork();
     exported.push(`${session.target.entry.name}.patched.network.json`);
   }
@@ -816,7 +866,7 @@ async function start() {
   $("#f-target").value = new URL(DEMO_PATH, location.href).href;
   $("#f-seed").value = $("#f-seed").value || recorded.seed;
   $("#f-cap").value = parseMoney($("#f-cap").value, 1).toFixed(3);
-  S.target = { brand: recorded.target.brand, capabilities: recorded.target.capabilities, manifestPath: DEMO_PATH, flaw: flawOf(DEMO_PATH), isDemo: true };
+  S.target = demoTarget();
   syncSettings();
   S.seed = recorded.seed;
   wireSession();

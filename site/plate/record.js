@@ -9,6 +9,7 @@ export function shownStatus(status, findings) {
   if (status === "skipped") return "skipped";
   const hard = findings.filter((f) => f.severity === "fail");
   if (hard.some((f) => findingSource(f) === "code")) return "fail";
+  if (findings.some((f) => f.severity === "error")) return "skipped";
   if (findings.length > 0) return "warn";
   return "pass";
 }
@@ -23,6 +24,16 @@ export function evidenceClass(findings) {
 
 export const TAG_CODE = "code decided";
 export const TAG_REMARK = "model remarked, quote checked";
+export const TAG_SCRIPTED_REMARK = "scripted judge remark";
+
+export function isUntested(visitor) {
+  return visitor.status === "skipped" && visitor.findings.some((f) => f.severity === "error");
+}
+
+export function scriptedRecord(record) {
+  const visitors = record.visitors.map((v) => ({ ...v, tag: v.tag === TAG_REMARK ? TAG_SCRIPTED_REMARK : v.tag, remarkLabel: TAG_SCRIPTED_REMARK }));
+  return { ...record, visitors };
+}
 
 export function tagFor(status, findings) {
   if (status === "fail") return TAG_CODE;

@@ -11,7 +11,7 @@ function cellKind(group) {
   if (group.length === 0) return "none";
   if (group.some((v) => v.status === "fail")) return "curl";
   if (group.some((v) => v.status === "warn")) return "remark";
-  if (group.every((v) => v.status === "skipped")) return "none";
+  if (group.every((v) => v.status === "skipped")) return "untested";
   return "straight";
 }
 

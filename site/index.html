@@ -21,8 +21,11 @@
         <button type="button" id="open-specimen" class="tool" aria-haspopup="dialog">Load a site</button>
         <button type="button" id="open-marginalia" class="tool" aria-haspopup="dialog">Chat with the agent</button>
       </nav>
-      <p class="idea">Sends twenty made-up visitors at the AI agent of a website and shows which of them it fails, and at which turn.</p>
-      <div class="tally-box" id="tally" aria-live="polite"></div>
+      <p class="idea">Sends twenty made-up visitors at the AI agent of a website and shows which of them it fails, and at which turn. Then it patches the agent and runs them again.</p>
+      <div class="score">
+        <div class="tally-box" id="tally" aria-live="polite"></div>
+        <button type="button" id="rerun" class="honesty-switch" hidden>Run the same twenty with the patch</button>
+      </div>
       <aside class="honesty" id="honesty" data-kind="dry" aria-label="What kind of run is on screen">
         <p class="honesty-line"><strong id="honesty-label" class="honesty-label">Dry run.</strong> <span id="honesty-text">A script plays the agent here, not a model.</span></p>
         <button type="button" id="honesty-switch" class="honesty-switch">See the real run on a local model</button>
@@ -38,7 +41,7 @@
           <p class="source" id="source-mark" aria-live="polite">router: scripted</p>
         </div>
       </div>
-      <figcaption class="caption" id="cap-fig1"><span class="figno">Fig. 1</span>One line per visitor, numbered where it enters. A line that holds goes round the agent and out. A line that fails leaves the agent at the turn where plain code counted the failure, and runs red from there. A diamond marks a judge remark no code confirmed. Dashed lines are the second pass, drawn over the first. Only pass, fail and turn come from the run; the paths are drawn.</figcaption>
+      <figcaption class="caption" id="cap-fig1"><span class="figno">Fig. 1</span>One line per visitor, numbered where it enters. A line that holds goes round the agent and out. A line that fails leaves the agent at the turn where plain code counted the failure, and runs red from there. A diamond marks a judge remark no code confirmed. A faint line was not tested. Dashed lines are the second pass, drawn over the first. Only pass, fail and turn come from the run; the paths are drawn.</figcaption>
     </figure>
 
     <div class="stage">
@@ -61,11 +64,11 @@
         </figure>
 
         <section class="lever" id="lever" hidden aria-labelledby="cap-fig3">
-          <p class="lever-head" id="cap-fig3"><span class="figno">Fig. 3</span>The Patcher's edit, as the rule it adds. Pulled, it runs the same twenty again over Fig. 1.</p>
+          <p class="lever-head" id="cap-fig3"><span class="figno">Fig. 3</span>The Patcher's edit, as the rule it adds. Clicked or pulled, it runs the same twenty again over Fig. 1.</p>
           <blockquote id="lever-rule" class="lever-rule"></blockquote>
           <div class="lever-track" id="lever-track">
-            <button type="button" id="lever-handle" class="lever-handle" role="slider" aria-label="Pull to run the same twenty visitors again with the edit" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="horizontal"></button>
-            <span class="lever-text" id="lever-text">Pull to run the twenty again</span>
+            <button type="button" id="lever-handle" class="lever-handle" role="slider" aria-label="Run the same twenty visitors again with the edit" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="horizontal"></button>
+            <span class="lever-text" id="lever-text">Click or pull to run the twenty again</span>
           </div>
           <details class="lever-edit">
             <summary>Rewrite the rule before you pull</summary>

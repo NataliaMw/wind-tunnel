@@ -9,7 +9,7 @@ function session() {
 function findingsOf(run, limit = 12) {
   const out = [];
   for (const item of run.evaluated) {
-    if (item.status !== "fail" && item.status !== "warn") continue;
+    if (item.status !== "fail" && item.status !== "warn" && !item.findings.some((f) => f.severity === "error")) continue;
     const all = [...item.findings, ...item.judge.issues];
     out.push({
       visitor: item.visitor.id,
@@ -33,8 +33,8 @@ function emptyInput() {
 export function registerActions(actions) {
   actions.register({
     name: "load_target",
-    description: "Fetch a target site's agent-manifest.json and network file, validate them and summarize its agents and actions. The address may be the manifest URL or the site folder.",
-    effect: "read",
+    description: "Fetch a target site's agent-manifest.json and network file, validate them and summarize its agents and actions. The address may be the manifest URL or the site folder. It contacts that site, so the page asks first.",
+    effect: "irreversible",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -94,7 +94,7 @@ export function registerActions(actions) {
 
   actions.register({
     name: "export_report",
-    description: "Download the report (HTML and JSON), the patched network file and the badge snippet.",
+    description: "Download the plate (SVG), the report (JSON) and, once a patch exists, the patched network file.",
     effect: "write",
     inputSchema: emptyInput(),
     execute: async () => {

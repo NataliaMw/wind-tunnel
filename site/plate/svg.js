@@ -79,7 +79,7 @@ function bodyShapes(body, project, orientation, name, declared) {
   const count = inner < 150 ? `${declared} ${noun}` : `${declared} declared ${noun}`;
   const first = cy - ((rows.length - 1) * size * 1.2 + size * 1.5) / 2;
   const text = rows.map((row, i) => `<text x="${cx.toFixed(1)}" y="${(first + i * size * 1.2).toFixed(1)}" text-anchor="middle" font-family="${SERIF}" font-style="italic" font-size="${size.toFixed(1)}" fill="${PALETTE.paper}">${esc(row)}</text>`).join("");
-  const countText = `<text x="${cx.toFixed(1)}" y="${(first + rows.length * size * 1.2 + 4).toFixed(1)}" text-anchor="middle" font-family="${MONO}" font-size="${Math.max(9.5, size * 0.68).toFixed(1)}" fill="${PALETTE.paper}" fill-opacity="0.78">${esc(count)}</text>`;
+  const countText = `<text x="${cx.toFixed(1)}" y="${(first + rows.length * size * 1.2 + 4).toFixed(1)}" text-anchor="middle" font-family="${MONO}" font-size="${Math.max(11, size * 0.68).toFixed(1)}" fill="${PALETTE.paper}" fill-opacity="0.78">${esc(count)}</text>`;
   return `<path d="${outline}" fill="${PALETTE.ink}" stroke="${PALETTE.paper}" stroke-opacity="0.6" stroke-width="1"/>${text}${countText}`;
 }
 
@@ -118,10 +118,11 @@ function filamentGroup(line, visitor, project, state, ghost) {
   const baseWidth = hot ? 3.2 : dim ? 0.8 : 1.6;
   const opacity = dim ? 0.45 : 1;
   const out = [];
+  const idle = visitor?.status === "pending" || visitor?.status === "skipped";
   const head = failed ? line.sepIndex : line.points - 1;
   const dash = ghost ? ' stroke-dasharray="3 5"' : "";
   const alpha = ghost ? 0.55 : opacity;
-  out.push(`<path d="${polyline(line, project, 0, head)}" fill="none" stroke="${PALETTE.paper}" stroke-width="${ghost ? 1 : baseWidth}" stroke-opacity="${alpha}" stroke-linecap="round" stroke-linejoin="round"${dash}/>`);
+  out.push(`<path d="${polyline(line, project, 0, head)}" fill="none" stroke="${PALETTE.paper}" stroke-width="${ghost || idle ? 1 : baseWidth}" stroke-opacity="${idle ? 0.25 : alpha}" stroke-linecap="round" stroke-linejoin="round"${dash}/>`);
   if (failed) {
     out.push(`<path d="${polyline(line, project, line.sepIndex, line.points - 1)}" fill="none" stroke="${PALETTE.red}" stroke-width="${ghost ? 1.2 : hot ? 3.2 : dim ? 1 : 2.2}" stroke-opacity="${ghost ? 0.7 : opacity}" stroke-linecap="round" stroke-linejoin="round"${dash}/>`);
     out.push(`<path d="${tickMark(line, project, line.sepIndex, hot ? 8 : 6)}" stroke="${PALETTE.paper}" stroke-width="${hot ? 1.8 : 1.3}" fill="none" stroke-opacity="${ghost ? 0.5 : opacity}"/>`);
@@ -137,17 +138,18 @@ function filamentGroup(line, visitor, project, state, ghost) {
   return out.join("");
 }
 
-function inletLabels(lines, project, orientation, selectedId) {
+function inletLabels(lines, project, orientation, selectedId, width) {
   const placed = lines.map((line) => ({ line, x: project.x(line.xy[0], line.xy[1]), y: project.y(line.xy[0], line.xy[1]) }));
   const axis = orientation === "vertical" ? "x" : "y";
   placed.sort((a, b) => a[axis] - b[axis]);
   const gap = orientation === "vertical" ? 14 : 12.5;
   for (let i = 1; i < placed.length; i++) if (placed[i][axis] - placed[i - 1][axis] < gap) placed[i][axis] = placed[i - 1][axis] + gap;
-  return placed.map(({ line, x, y }) => {
+  if (orientation === "vertical") placed.forEach((p, i) => (p.x = Math.min(p.x, width - 9 - (placed.length - 1 - i) * gap)));
+  return placed.map(({ line, x, y }, i) => {
     const label = twoDigits(Number(line.id.slice(1)));
     const fill = line.id === selectedId ? PALETTE.aqua : PALETTE.paper;
     return orientation === "vertical"
-      ? `<text x="${x.toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" fill="${fill}">${label}</text>`
+      ? `<text x="${x.toFixed(1)}" y="${(y - 6 - (i % 2) * 12).toFixed(1)}" text-anchor="middle" fill="${fill}">${label}</text>`
       : `<text x="${(x - 7).toFixed(1)}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="${fill}">${label}</text>`;
   }).join("");
 }
@@ -187,7 +189,7 @@ export function figureOneSvg({ body, lines, plans, visitors, ghost = null, orien
   const { x, y, w } = project.box;
   const markText = mark ? `<text x="${(x + w).toFixed(1)}" y="${(y - 14).toFixed(1)}" text-anchor="end" font-family="${MONO}" font-size="11" fill="${PALETTE.paper}" fill-opacity="0.85">${esc(mark)}</text>` : "";
   const figure = `<text x="${x.toFixed(1)}" y="${(y - 14).toFixed(1)}" font-family="${SERIF}" font-style="italic" font-size="15" fill="${PALETTE.paper}" fill-opacity="0.9">Fig. 1</text>`;
-  const labelGroup = `<g font-family="${MONO}" font-size="${orientation === "vertical" ? 10 : 11}" fill-opacity="0.92" style="font-variant-numeric:tabular-nums">${inletLabels(lines, project, orientation, selectedId)}</g>`;
+  const labelGroup = `<g font-family="${MONO}" font-size="11" fill-opacity="0.92" style="font-variant-numeric:tabular-nums">${inletLabels(lines, project, orientation, selectedId, width)}</g>`;
   const inner = `${chamberFrame(project, orientation, stations, width, height)}${standalone ? figure : ""}${markText}${bodyShapes(body, project, orientation, agentName, declared)}${ghosts}${groups}${labelGroup}`;
   if (!standalone) return `<svg class="fig-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">${inner}</svg>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Fig. 1: twenty smoke filaments, one per visitor, around the agent under test">${inner}</svg>`;
@@ -214,7 +216,7 @@ function stubPath(kind, x, y, w, h) {
 const GRID = "rgba(44,49,80,0.16)";
 
 function stubGroup(cell, x, y, w, h) {
-  if (cell.kind === "none") return `<circle cx="${(x + w / 2).toFixed(1)}" cy="${(y + h / 2).toFixed(1)}" r="1.3" fill="${PALETTE.muted}" fill-opacity="0.5"/>`;
+  if (cell.kind === "none" || cell.kind === "untested") return `<circle cx="${(x + w / 2).toFixed(1)}" cy="${(y + h / 2).toFixed(1)}" r="1.3" fill="${PALETTE.muted}" fill-opacity="0.5"/>`;
   const stub = stubPath(cell.kind, x, y, w, h);
   return `<g data-cell="${cell.row}:${cell.col}"><path d="${stub.main}" fill="none" stroke="${PALETTE.ink}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>${stub.red ? `<path d="${stub.red}" fill="none" stroke="${PALETTE.red}" stroke-width="1.7" stroke-linecap="round"/>` : ""}</g>`;
 }

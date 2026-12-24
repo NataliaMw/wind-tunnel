@@ -1,4 +1,4 @@
-import { countShown } from "./record.js";
+import { countShown, isUntested } from "./record.js";
 
 export const FULL_CROWD = 20;
 
@@ -9,12 +9,16 @@ export function tallyOf(first, second) {
   const failed = countShown(record.visitors).fail;
   const total = record.visitors.length;
   const partial = total < FULL_CROWD;
+  const untested = record.visitors.filter(isUntested).length;
+  const details = [];
+  if (untested) details.push(`${untested} not tested, the run stopped with an error`);
+  if (secondDone) details.push(`${countShown(first.visitors).fail} came apart on the first pass`);
   return {
     empty: false,
     figure: String(failed),
     total: partial ? `of ${total} so far` : `of ${total}`,
     text: secondDone ? "came apart on the second pass" : "came apart",
-    detail: secondDone ? `${countShown(first.visitors).fail} on the first pass` : "",
+    detail: details.join("; "),
   };
 }
 

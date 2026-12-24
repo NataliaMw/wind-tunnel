@@ -313,7 +313,9 @@ test("a wrong provider URL shows up as a run error per visitor, not a crash", as
   await session.loadTarget(GOOD());
   await session.makeCrowd();
   const run = await session.runCrowd("before");
-  assert.ok(run.evaluated.every((e) => e.status === "fail" && e.findings.some((f) => f.kind === "runtime-error")));
+  assert.ok(run.evaluated.every((e) => e.status === "skipped" && e.findings.some((f) => f.kind === "runtime-error")));
+  assert.equal(run.counts.fail, 0);
+  assert.equal((await session.proposePatch()).error, "No hard failures to fix.");
 });
 
 test("the report never contains the API key, escapes markup and carries the hash the badge states", async () => {

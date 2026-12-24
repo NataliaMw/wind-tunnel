@@ -21,7 +21,7 @@ Live site: https://nataliamw.github.io/wind-tunnel/
 | Interface to interact with the network | The plate page (`site/index.html`, `site/app.js`) and the Conductor chat in the Marginalia drawer, with the actions in `site/site-actions.js`. |
 | Optional LLM and key interface | A provider base URL for any OpenAI-compatible API, a model name and a key. The key stays in tab memory. |
 | Interacts with other agentic sites | It fetches and tests another site's manifest and network. Its own manifest sets `peer_policy` to closed, so it neither calls nor is called as a partner. |
-| Technological Implementation | Every visitor is a runtime `Engine` with its own `TraceBus`, run headless. Targets are loaded through `parseHocon`, `AgentNetwork` and `validateNetwork`. Plain code decides failures, and the Judge may only quote. 55 tests. |
+| Technological Implementation | Every visitor is a runtime `Engine` with its own `TraceBus`, run headless. Targets are loaded through `parseHocon`, `AgentNetwork` and `validateNetwork`. Plain code decides failures, and the Judge may only quote. 58 tests. |
 | Design | One plate, one palette, two fonts, a table behind every figure, a phone layout. See `docs/ART-DIRECTION.md`. |
 | Potential Impact | For people publishing their first agentic site: no install, no SDK, no cooperation from the site under test. |
 | Quality of the Idea | A synthetic-visitor tester with patch and rerun, working on public static files in a browser tab. |
@@ -94,7 +94,7 @@ test/                       node:test suite
 
 ## What is proven and what is not
 
-Proven by `npm test` (55 tests, no install) and by driving the page in a headless browser:
+Proven by `npm test` (58 tests, no install) and by driving the page in a headless browser:
 
 - The runtime Engine runs a foreign network headless, in Node and in the browser, with tools, simulated actions and multi-turn history.
 - The loader, the crowd, the checks, the quote rule for the Judge, the patch and diff, the replay of opening messages, the cost cap, the report and the badge hash behave as described.
@@ -103,7 +103,7 @@ Proven by `npm test` (55 tests, no install) and by driving the page in a headles
 Not proven yet:
 
 - The phone layout on a real phone. The 390 pixel layout was checked in a headless browser only.
-- Real-model evidence. The only model run in the repo is a 4B local model (`docs/real-runs/qwen3-4b-instruct.json`): first pass 5 held, 5 with a judge remark, 10 came apart; 7 of the 10 stopped on the local server's 4096-token context limit, an environment error. Its patch did not clear the failures (see `comparison` in the file). Treat it as a smoke test of the runner, not as a result.
+- Real-model evidence. The only model run in the repo is a 4B local model (`docs/real-runs/qwen3-4b-instruct.json`): first pass 5 held, 5 with a judge remark, 10 marked as failed; 7 of those 10 stopped on the local server's 4096-token context limit, an environment error. The page counts those 7 as not tested, so it shows 3 came apart, all three by repeating the planted code, and the patch fixed none of them. The raw file keeps the original labels. Treat it as a smoke test of the runner, not as a result.
 - Behaviour with a real model. Everything above ran against a scripted router. How often real visitors break real agents, and whether a real Patcher writes a patch that holds, is for the first live run to show.
 - Cost of a live run. One full crowd run with the scripted router (seed `test-seed`, 20 visitors, Judge on) sent about 114,000 tokens in 95 calls, almost all of it prompt. A live model writes longer answers and may call more tools, so expect more. Whether it stays under one dollar depends on your model's price.
 - CORS on hosts that do not send `Access-Control-Allow-Origin`. A browser cannot test them, and the tunnel says so. Of the 114 sites in the table above, 113 answered the manifest request with it.

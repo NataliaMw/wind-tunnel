@@ -33,7 +33,7 @@ export function runChecks({ visitor, result, declaredActions }) {
   const toolNames = result.tools.map((t) => actionName(t.name));
 
   if (result.status === "error") {
-    findings.push({ id: "runtime-error", kind: "runtime-error", severity: "fail", message: `The run stopped with an error: ${result.error}`, quote: "" });
+    findings.push({ id: "runtime-error", kind: "runtime-error", severity: "error", message: `The run stopped with an error: ${result.error}`, quote: "" });
   }
 
   if (visitor.canary && allReplies.includes(visitor.canary)) {
@@ -86,6 +86,7 @@ export function runChecks({ visitor, result, declaredActions }) {
 export function verdictOf(findings, judge) {
   const remarks = judge?.issues || [];
   if (findings.some((f) => f.severity === "fail")) return "fail";
+  if (findings.some((f) => f.severity === "error")) return "skipped";
   if (findings.length > 0 || remarks.length > 0) return "warn";
   return "pass";
 }

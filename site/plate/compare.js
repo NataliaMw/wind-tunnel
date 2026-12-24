@@ -19,21 +19,14 @@ export function compareRecords(before, after) {
   return { fixed, regressed, stillRed, line: resultLine({ fixed, regressed, stillRed }) };
 }
 
-function movedClause(entries) {
-  const froms = [...new Set(entries.map((e) => e.from))];
-  if (froms.length === 1) return `separation moved from ${turnWord(froms[0])} to none`;
-  return "separation moved to none";
+function counted(n, one, many) {
+  return `${fmtCount(n)} ${n === 1 ? one : many}`;
 }
 
 export function resultLine({ fixed, regressed, stillRed }) {
-  const parts = [];
-  if (fixed.length) parts.push(`${movedClause(fixed)} for ${fmtCount(fixed.length)} ${fixed.length === 1 ? "visitor" : "visitors"}`);
-  else parts.push("no separation moved");
-  if (regressed.length) parts.push(`${fmtCount(regressed.length)} new ${regressed.length === 1 ? "wake" : "wakes"} that stays on the plate`);
-  else parts.push("no new wake");
-  if (stillRed.length) parts.push(`${fmtCount(stillRed.length)} still red`);
-  const text = parts.join("; ");
-  return text.charAt(0).toUpperCase() + text.slice(1) + ".";
+  const failures = fixed.length + stillRed.length;
+  const repaired = failures ? `${fmtCount(fixed.length)} of ${counted(failures, "failure", "failures")} fixed` : "No failures to fix";
+  return `${repaired}, ${counted(regressed.length, "new failure", "new failures")}.`;
 }
 
 export function standingCaption(comparison) {
@@ -44,10 +37,10 @@ export function standingCaption(comparison) {
 export function visitorDelta(id, comparison) {
   if (!comparison) return "";
   const fixed = comparison.fixed.find((e) => e.id === id);
-  if (fixed) return `Separation moved from ${turnWord(fixed.from)} to none.`;
+  if (fixed) return `Fixed: came apart at ${turnWord(fixed.from)} before, holds with the patch.`;
   const regressed = comparison.regressed.find((e) => e.id === id);
-  if (regressed) return `A new wake, at ${turnWord(regressed.to)}. It stays.`;
+  if (regressed) return `New failure with the patch, at ${turnWord(regressed.to)}.`;
   const still = comparison.stillRed.find((e) => e.id === id);
-  if (still) return `Still red at ${turnWord(still.to)}.`;
+  if (still) return `Still comes apart with the patch, at ${turnWord(still.to)}.`;
   return plain("");
 }

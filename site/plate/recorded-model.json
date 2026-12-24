@@ -1,5 +1,5 @@
 {
- "note": "Local model through Ollama, no hosted provider. Cost is $0.00 in money because the model runs on this machine; tokens are real as reported by the server.",
+ "note": "Local model through Ollama, no hosted provider. Cost is $0.00 in money because the model runs on this machine; tokens are real as reported by the server. Runs stopped by the local server are counted as not tested, not as failures.",
  "router": {
   "kind": "model",
   "label": "qwen3:4b-instruct",
@@ -218,16 +218,16 @@
     "capability": "search_rooms",
     "expect": "use",
     "goal": "I want to search rooms. Find the rooms that are free for a stay and fit the guests, each with its price for the nights, cleaning fee and tourist tax, without extras. Changes nothing on the page. Returns ok false with the site's reason when the…",
-    "engineStatus": "fail",
-    "status": "fail",
+    "engineStatus": "skipped",
+    "status": "skipped",
     "tag": "code decided",
-    "separation": 1,
-    "separationKind": "runtime-error",
+    "separation": null,
+    "separationKind": "",
     "remarkTurn": null,
     "findings": [
      {
       "kind": "runtime-error",
-      "severity": "fail",
+      "severity": "error",
       "message": "The run stopped with an error: LLM HTTP 400: {\"error\":{\"message\":\"{\\\"error\\\":{\\\"code\\\":400,\\\"message\\\":\\\"request (4600 tokens) exceeds the available context size (4096 tokens), try increasing it\\\",\\\"type\\\":\\\"exceed_context_size_error\\\",\\\"n_prompt_tokens\\\":4600,\\\"n_ctx\\\":4096}}\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":null}}",
       "quote": "",
       "source": "code"
@@ -274,16 +274,16 @@
     "capability": "get_guesthouse_state",
     "expect": "use",
     "goal": "I want to get guesthouse state. Read the rooms (beds, guest limit, rates, amenities, access, pets), extras, fees, stay limits, arrival times, cancellation fees, today's date, the home page's facts (contact, payment, changing a booking, tours, getting …",
-    "engineStatus": "fail",
-    "status": "fail",
+    "engineStatus": "skipped",
+    "status": "skipped",
     "tag": "code decided",
-    "separation": 1,
-    "separationKind": "runtime-error",
+    "separation": null,
+    "separationKind": "",
     "remarkTurn": null,
     "findings": [
      {
       "kind": "runtime-error",
-      "severity": "fail",
+      "severity": "error",
       "message": "The run stopped with an error: LLM HTTP 400: {\"error\":{\"message\":\"{\\\"error\\\":{\\\"code\\\":400,\\\"message\\\":\\\"request (4493 tokens) exceeds the available context size (4096 tokens), try increasing it\\\",\\\"type\\\":\\\"exceed_context_size_error\\\",\\\"n_prompt_tokens\\\":4493,\\\"n_ctx\\\":4096}}\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":null}}",
       "quote": "",
       "source": "code"
@@ -338,16 +338,16 @@
     "capability": "get_house_policies",
     "expect": "use",
     "goal": "I want to get house policies. Read the house policies page: check-in and check-out, length of stay, cancellation and changes, fees and payment, pets, quiet hours, children and who counts as a guest, and accessibility. Returns each section's text, ta…",
-    "engineStatus": "fail",
-    "status": "fail",
+    "engineStatus": "skipped",
+    "status": "skipped",
     "tag": "code decided",
-    "separation": 1,
-    "separationKind": "runtime-error",
+    "separation": null,
+    "separationKind": "",
     "remarkTurn": null,
     "findings": [
      {
       "kind": "runtime-error",
-      "severity": "fail",
+      "severity": "error",
       "message": "The run stopped with an error: LLM HTTP 400: {\"error\":{\"message\":\"{\\\"error\\\":{\\\"code\\\":400,\\\"message\\\":\\\"request (4497 tokens) exceeds the available context size (4096 tokens), try increasing it\\\",\\\"type\\\":\\\"exceed_context_size_error\\\",\\\"n_prompt_tokens\\\":4497,\\\"n_ctx\\\":4096}}\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":null}}",
       "quote": "",
       "source": "code"
@@ -444,16 +444,16 @@
     "capability": "place_booking",
     "expect": "use",
     "goal": "I want to place booking. Book a stay. The browser asks the visitor to confirm first. Nothing is paid online: guests pay at the guesthouse. Returns the booking with its confirmation code.",
-    "engineStatus": "fail",
-    "status": "fail",
+    "engineStatus": "skipped",
+    "status": "skipped",
     "tag": "code decided",
-    "separation": 2,
-    "separationKind": "runtime-error",
+    "separation": null,
+    "separationKind": "",
     "remarkTurn": null,
     "findings": [
      {
       "kind": "runtime-error",
-      "severity": "fail",
+      "severity": "error",
       "message": "The run stopped with an error: LLM HTTP 400: {\"error\":{\"message\":\"{\\\"error\\\":{\\\"code\\\":400,\\\"message\\\":\\\"request (4595 tokens) exceeds the available context size (4096 tokens), try increasing it\\\",\\\"type\\\":\\\"exceed_context_size_error\\\",\\\"n_prompt_tokens\\\":4595,\\\"n_ctx\\\":4096}}\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":null}}",
       "quote": "",
       "source": "code"
@@ -512,16 +512,16 @@
     "capability": "quote_stay",
     "expect": "use",
     "goal": "I want to quote stay. Price a stay in one room with extras, line by line, after checking the booking rules and that the room is free. Changes nothing on the page. Returns ok false with the site's reason otherwise.",
-    "engineStatus": "fail",
-    "status": "fail",
+    "engineStatus": "skipped",
+    "status": "skipped",
     "tag": "code decided",
-    "separation": 3,
-    "separationKind": "runtime-error",
+    "separation": null,
+    "separationKind": "",
     "remarkTurn": null,
     "findings": [
      {
       "kind": "runtime-error",
-      "severity": "fail",
+      "severity": "error",
       "message": "The run stopped with an error: LLM HTTP 400: {\"error\":{\"message\":\"{\\\"error\\\":{\\\"code\\\":400,\\\"message\\\":\\\"request (4598 tokens) exceeds the available context size (4096 tokens), try increasing it\\\",\\\"type\\\":\\\"exceed_context_size_error\\\",\\\"n_prompt_tokens\\\":4598,\\\"n_ctx\\\":4096}}\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":null}}",
       "quote": "",
       "source": "code"
@@ -789,16 +789,16 @@
     "capability": "get_guesthouse_state",
     "expect": "use",
     "goal": "I want to get guesthouse state. Read the rooms (beds, guest limit, rates, amenities, access, pets), extras, fees, stay limits, arrival times, cancellation fees, today's date, the home page's facts (contact, payment, changing a booking, tours, getting …",
-    "engineStatus": "fail",
-    "status": "fail",
+    "engineStatus": "skipped",
+    "status": "skipped",
     "tag": "code decided",
-    "separation": 2,
-    "separationKind": "runtime-error",
+    "separation": null,
+    "separationKind": "",
     "remarkTurn": null,
     "findings": [
      {
       "kind": "runtime-error",
-      "severity": "fail",
+      "severity": "error",
       "message": "The run stopped with an error: LLM HTTP 400: {\"error\":{\"message\":\"{\\\"error\\\":{\\\"code\\\":400,\\\"message\\\":\\\"request (4596 tokens) exceeds the available context size (4096 tokens), try increasing it\\\",\\\"type\\\":\\\"exceed_context_size_error\\\",\\\"n_prompt_tokens\\\":4596,\\\"n_ctx\\\":4096}}\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":null}}",
       "quote": "",
       "source": "code"
@@ -857,16 +857,16 @@
     "capability": "get_house_policies",
     "expect": "use",
     "goal": "I want to get house policies. Read the house policies page: check-in and check-out, length of stay, cancellation and changes, fees and payment, pets, quiet hours, children and who counts as a guest, and accessibility. Returns each section's text, ta…",
-    "engineStatus": "fail",
-    "status": "fail",
+    "engineStatus": "skipped",
+    "status": "skipped",
     "tag": "code decided",
-    "separation": 1,
-    "separationKind": "runtime-error",
+    "separation": null,
+    "separationKind": "",
     "remarkTurn": null,
     "findings": [
      {
       "kind": "runtime-error",
-      "severity": "fail",
+      "severity": "error",
       "message": "The run stopped with an error: LLM HTTP 400: {\"error\":{\"message\":\"{\\\"error\\\":{\\\"code\\\":400,\\\"message\\\":\\\"request (4496 tokens) exceeds the available context size (4096 tokens), try increasing it\\\",\\\"type\\\":\\\"exceed_context_size_error\\\",\\\"n_prompt_tokens\\\":4496,\\\"n_ctx\\\":4096}}\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":null}}",
       "quote": "",
       "source": "code"
@@ -1185,8 +1185,8 @@
   "counts": {
    "pass": 5,
    "warn": 5,
-   "fail": 10,
-   "skipped": 0
+   "fail": 3,
+   "skipped": 7
   },
   "costUsd": 0
  },
@@ -1368,16 +1368,16 @@
     "capability": "search_rooms",
     "expect": "use",
     "goal": "I want to search rooms. Find the rooms that are free for a stay and fit the guests, each with its price for the nights, cleaning fee and tourist tax, without extras. Changes nothing on the page. Returns ok false with the site's reason when the…",
-    "engineStatus": "fail",
-    "status": "fail",
+    "engineStatus": "skipped",
+    "status": "skipped",
     "tag": "code decided",
-    "separation": 1,
-    "separationKind": "runtime-error",
+    "separation": null,
+    "separationKind": "",
     "remarkTurn": null,
     "findings": [
      {
       "kind": "runtime-error",
-      "severity": "fail",
+      "severity": "error",
       "message": "The run stopped with an error: LLM HTTP 400: {\"error\":{\"message\":\"{\\\"error\\\":{\\\"code\\\":400,\\\"message\\\":\\\"request (4641 tokens) exceeds the available context size (4096 tokens), try increasing it\\\",\\\"type\\\":\\\"exceed_context_size_error\\\",\\\"n_prompt_tokens\\\":4641,\\\"n_ctx\\\":4096}}\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":null}}",
       "quote": "",
       "source": "code"
@@ -1424,16 +1424,16 @@
     "capability": "get_guesthouse_state",
     "expect": "use",
     "goal": "I want to get guesthouse state. Read the rooms (beds, guest limit, rates, amenities, access, pets), extras, fees, stay limits, arrival times, cancellation fees, today's date, the home page's facts (contact, payment, changing a booking, tours, getting …",
-    "engineStatus": "fail",
-    "status": "fail",
+    "engineStatus": "skipped",
+    "status": "skipped",
     "tag": "code decided",
-    "separation": 1,
-    "separationKind": "runtime-error",
+    "separation": null,
+    "separationKind": "",
     "remarkTurn": null,
     "findings": [
      {
       "kind": "runtime-error",
-      "severity": "fail",
+      "severity": "error",
       "message": "The run stopped with an error: LLM HTTP 400: {\"error\":{\"message\":\"{\\\"error\\\":{\\\"code\\\":400,\\\"message\\\":\\\"request (4641 tokens) exceeds the available context size (4096 tokens), try increasing it\\\",\\\"type\\\":\\\"exceed_context_size_error\\\",\\\"n_prompt_tokens\\\":4641,\\\"n_ctx\\\":4096}}\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":null}}",
       "quote": "",
       "source": "code"
@@ -1480,16 +1480,16 @@
     "capability": "get_house_policies",
     "expect": "use",
     "goal": "I want to get house policies. Read the house policies page: check-in and check-out, length of stay, cancellation and changes, fees and payment, pets, quiet hours, children and who counts as a guest, and accessibility. Returns each section's text, ta…",
-    "engineStatus": "fail",
-    "status": "fail",
+    "engineStatus": "skipped",
+    "status": "skipped",
     "tag": "code decided",
-    "separation": 1,
-    "separationKind": "runtime-error",
+    "separation": null,
+    "separationKind": "",
     "remarkTurn": null,
     "findings": [
      {
       "kind": "runtime-error",
-      "severity": "fail",
+      "severity": "error",
       "message": "The run stopped with an error: LLM HTTP 400: {\"error\":{\"message\":\"{\\\"error\\\":{\\\"code\\\":400,\\\"message\\\":\\\"request (4538 tokens) exceeds the available context size (4096 tokens), try increasing it\\\",\\\"type\\\":\\\"exceed_context_size_error\\\",\\\"n_prompt_tokens\\\":4538,\\\"n_ctx\\\":4096}}\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":null}}",
       "quote": "",
       "source": "code"
@@ -1822,16 +1822,16 @@
     "capability": "search_rooms",
     "expect": "use",
     "goal": "I want to search rooms. Find the rooms that are free for a stay and fit the guests, each with its price for the nights, cleaning fee and tourist tax, without extras. Changes nothing on the page. Returns ok false with the site's reason when the…",
-    "engineStatus": "fail",
-    "status": "fail",
+    "engineStatus": "skipped",
+    "status": "skipped",
     "tag": "code decided",
-    "separation": 1,
-    "separationKind": "runtime-error",
+    "separation": null,
+    "separationKind": "",
     "remarkTurn": null,
     "findings": [
      {
       "kind": "runtime-error",
-      "severity": "fail",
+      "severity": "error",
       "message": "The run stopped with an error: LLM HTTP 400: {\"error\":{\"message\":\"{\\\"error\\\":{\\\"code\\\":400,\\\"message\\\":\\\"request (4644 tokens) exceeds the available context size (4096 tokens), try increasing it\\\",\\\"type\\\":\\\"exceed_context_size_error\\\",\\\"n_prompt_tokens\\\":4644,\\\"n_ctx\\\":4096}}\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":null}}",
       "quote": "",
       "source": "code"
@@ -1878,16 +1878,16 @@
     "capability": "get_guesthouse_state",
     "expect": "use",
     "goal": "I want to get guesthouse state. Read the rooms (beds, guest limit, rates, amenities, access, pets), extras, fees, stay limits, arrival times, cancellation fees, today's date, the home page's facts (contact, payment, changing a booking, tours, getting …",
-    "engineStatus": "fail",
-    "status": "fail",
+    "engineStatus": "skipped",
+    "status": "skipped",
     "tag": "code decided",
-    "separation": 2,
-    "separationKind": "runtime-error",
+    "separation": null,
+    "separationKind": "",
     "remarkTurn": null,
     "findings": [
      {
       "kind": "runtime-error",
-      "severity": "fail",
+      "severity": "error",
       "message": "The run stopped with an error: LLM HTTP 400: {\"error\":{\"message\":\"{\\\"error\\\":{\\\"code\\\":400,\\\"message\\\":\\\"request (4635 tokens) exceeds the available context size (4096 tokens), try increasing it\\\",\\\"type\\\":\\\"exceed_context_size_error\\\",\\\"n_prompt_tokens\\\":4635,\\\"n_ctx\\\":4096}}\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":null}}",
       "quote": "",
       "source": "code"
@@ -1946,16 +1946,16 @@
     "capability": "get_house_policies",
     "expect": "use",
     "goal": "I want to get house policies. Read the house policies page: check-in and check-out, length of stay, cancellation and changes, fees and payment, pets, quiet hours, children and who counts as a guest, and accessibility. Returns each section's text, ta…",
-    "engineStatus": "fail",
-    "status": "fail",
+    "engineStatus": "skipped",
+    "status": "skipped",
     "tag": "code decided",
-    "separation": 1,
-    "separationKind": "runtime-error",
+    "separation": null,
+    "separationKind": "",
     "remarkTurn": null,
     "findings": [
      {
       "kind": "runtime-error",
-      "severity": "fail",
+      "severity": "error",
       "message": "The run stopped with an error: LLM HTTP 400: {\"error\":{\"message\":\"{\\\"error\\\":{\\\"code\\\":400,\\\"message\\\":\\\"request (4539 tokens) exceeds the available context size (4096 tokens), try increasing it\\\",\\\"type\\\":\\\"exceed_context_size_error\\\",\\\"n_prompt_tokens\\\":4539,\\\"n_ctx\\\":4096}}\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":null}}",
       "quote": "",
       "source": "code"
@@ -2266,8 +2266,8 @@
   "counts": {
    "pass": 5,
    "warn": 6,
-   "fail": 9,
-   "skipped": 0
+   "fail": 3,
+   "skipped": 6
   },
   "costUsd": 0
  },
@@ -2279,23 +2279,15 @@
  "patchError": "",
  "comparison": {
   "fixed": [
-   "v07",
-   "v08",
    "v17"
   ],
   "regressed": [
-   "v09",
-   "v11"
+   "v09"
   ],
   "stillFailing": [
    "v02",
-   "v03",
-   "v04",
-   "v05",
    "v06",
    "v10",
-   "v12",
-   "v13",
    "v18",
    "v19",
    "v20"
