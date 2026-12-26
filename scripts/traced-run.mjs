@@ -66,10 +66,19 @@ const model = args["num-ctx"] ? await deriveContextModel(routerUrl, baseModel, N
 const check = local ? await preflight(routerUrl, apiKey, model) : { usageReported: null, contextTokens: null };
 console.log(`run ${runId} model ${model} context ${check.contextTokens ?? "unknown"} usage reported ${check.usageReported ?? "not checked"}`);
 
-const Sentry = initSentry({ dsn, captureDir: outDir, root });
-const observer = createObserver({ Sentry, runId, runName: args["run-name"], provider: local ? "ollama" : "openai", costFree: local && !priceInPerM && !priceOutPerM, contextLimit: check.contextTokens, trims });
+const delivery = { accepted: 0, refused: [] };
+const Sentry = initSentry({ dsn, captureDir: outDir, root, secrets: [process.env.API_KEY], delivery });
+const prices = priceInPerM || priceOutPerM || local ? { inPerM: priceInPerM, outPerM: priceOutPerM } : null;
+const observer = createObserver({ Sentry, runId, runName: args["run-name"], provider: local ? "ollama" : "openai", prices, contextLimit: check.contextTokens, trims });
 const realFetch = globalThis.fetch;
 globalThis.fetch = observer.wrapFetch(realFetch);
+
+for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143]]) {
+  process.once(signal, async () => {
+    await Sentry.flush(5000);
+    process.exit(code);
+  });
+}
 
 const server = createServer();
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -126,9 +135,18 @@ try {
   mkdirSync(outDir, { recursive: true });
   writeFileSync(path.join(outDir, "summary.json"), `${JSON.stringify(report, null, 1)}\n`);
   console.log(JSON.stringify(report.total, null, 1));
-  console.log(`summary trace-output/${runId}/summary.json ${dsn ? "traces sent to the DSN in SENTRY_DSN" : "envelopes captured offline"}`);
+  console.log(`summary trace-output/${runId}/summary.json`);
+} catch (error) {
+  Sentry.captureException(error, { tags: { "wt.run_id": runId, "wt.error_type": "run_failed" } });
+  throw error;
 } finally {
   globalThis.fetch = realFetch;
   server.close();
   if (!(await Sentry.flush(10000))) console.error("Sentry flush timed out; some spans may be missing.");
+  if (!dsn) console.log(`Envelopes captured offline in trace-output/${runId}/. Nothing was sent to Sentry.`);
+  else console.log(`Sentry accepted ${delivery.accepted} envelopes and refused ${delivery.refused.length}.`);
+  if (delivery.refused.length) {
+    console.error(`Some traces did not reach Sentry: ${[...new Set(delivery.refused)].join(", ")}`);
+    process.exitCode = 1;
+  }
 }

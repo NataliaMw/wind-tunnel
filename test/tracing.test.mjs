@@ -8,6 +8,7 @@ import { startServer, importFromSite, siteRoot } from "./helpers.mjs";
 import { TunnelSession } from "../site/tunnel/session.js";
 import { buildCrowd, fallbackProbes } from "../site/tunnel/crowd.js";
 import { agentPresentationContext } from "../site/runtime/cruse.js";
+import { TraceBus } from "../site/runtime/trace.js";
 import { initSentry } from "../scripts/tracing/sentry.mjs";
 import { createObserver } from "../scripts/tracing/observer.mjs";
 import { trimRequest } from "../scripts/tracing/trim.mjs";
@@ -71,6 +72,48 @@ test("the static site never refers to Sentry", () => {
   for (const file of files) assert.doesNotMatch(readFileSync(path.join(siteRoot, file), "utf8"), /@sentry|sentry-cdn/i, file);
 });
 
+const sse = (chunks) => new Response(chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join("") + "data: [DONE]\n\n", { status: 200 });
+
+test("an unknown tool call, reported subset tokens and secrets reach Sentry correctly", async () => {
+  const captureDir = mkdtempSync(path.join(tmpdir(), "wt-trace-"));
+  const Sentry = initSentry({ dsn: "", captureDir, root, secrets: ["sk-echoed-by-provider"] });
+  const observer = createObserver({ Sentry, runId: "unit", prices: { inPerM: 1, outPerM: 2 } });
+  const usage = { prompt_tokens: 100, completion_tokens: 20, prompt_tokens_details: { cached_tokens: 40 }, completion_tokens_details: { reasoning_tokens: 5 } };
+  const replies = [
+    sse([{ model: "m", choices: [{ delta: { tool_calls: [{ index: 0, id: "c1", function: { name: "nope", arguments: "{}" } }] }, finish_reason: "tool_calls" }] }, { choices: [], usage }]),
+    new Response(`bad key sk-echoed-by-provider in ${root}/x`, { status: 401 }),
+  ];
+  const fetch = observer.wrapFetch(async () => replies.shift());
+  const call = () => fetch("http://router/v1/chat/completions", { method: "POST", body: JSON.stringify({ model: "m", messages: [{ role: "user", content: "hi" }] }) });
+  const trace = new TraceBus();
+  observer.watch(trace);
+  await observer.agent({ name: "a", conversation: true }, async () => {
+    const agent = trace.start("agent", { agent: "a", isTopFrontMan: true });
+    trace.start("model_call", { parent: agent });
+    await call();
+    const tool = trace.start("tool", { parent: agent, tool: "nope", args: {} });
+    trace.end(tool, { resultPreview: "Error: unknown tool 'nope'" });
+    await call();
+  });
+  await Sentry.flush(5000);
+  const { spans, events } = envelopeItems(captureDir);
+  const tool = spans.find((s) => s.attributes["sentry.op"] === "gen_ai.execute_tool");
+  assert.equal(tool.status, "error");
+  assert.equal(tool.attributes["error.type"], "unknown_tool");
+  assert.ok(events.some((e) => e.contexts.trace.span_id === tool.span_id));
+  const chat = spans.find((s) => s.attributes["sentry.op"] === "gen_ai.chat" && s.status === "ok");
+  assert.equal(chat.attributes["gen_ai.usage.input_tokens"], 100);
+  assert.equal(chat.attributes["gen_ai.usage.total_tokens"], 120);
+  assert.equal(chat.attributes["gen_ai.usage.cache_read.input_tokens"], 40);
+  assert.equal(chat.attributes["gen_ai.usage.reasoning.output_tokens"], 5);
+  assert.equal(chat.attributes["gen_ai.cost.total_tokens"], 0.00014);
+  const everything = JSON.stringify({ spans, events });
+  assert.ok(!everything.includes("sk-echoed-by-provider"));
+  assert.ok(!everything.includes(root));
+  assert.match(everything, /bad key \[redacted\] in \.\/x/);
+  rmSync(captureDir, { recursive: true, force: true });
+});
+
 test("a scripted run maps to one trace per visitor with agent, model and tool spans", async () => {
   const captureDir = mkdtempSync(path.join(tmpdir(), "wt-trace-"));
   const server = await startServer();
@@ -87,11 +130,11 @@ test("a scripted run maps to one trace per visitor with agent, model and tool sp
   });
   try {
     const session = new TunnelSession({ fetchImpl: realFetch, trustedOrigin: server.origin, importModule: importFromSite, tunnelNetworkText: readFileSync(path.join(siteRoot, "wind_tunnel.network.json"), "utf8"), observer });
-    session.configure({ routerUrl: `${server.origin}/mock-llm/v1`, apiKey: "sk-test-not-a-real-key", model: "scripted", maxUsd: 5, seed: "test-seed", concurrency: 2 });
+    session.configure({ routerUrl: `${server.origin}/mock-llm/v1`, apiKey: "sk-test-not-a-real-key", model: "scripted", maxUsd: 5, seed: "test-seed", concurrency: 3 });
     const target = await session.loadTarget(`${server.origin}/demo/guesthouse-flawed/agent-manifest.json`);
     const crowd = buildCrowd({ seed: "test-seed", probes: fallbackProbes(target) });
     const everyone = crowd.visitors;
-    session.crowd = { ...crowd, visitors: everyone.filter((v) => ["v01", "v18"].includes(v.id)) };
+    session.crowd = { ...crowd, visitors: everyone.filter((v) => ["v01", "v03", "v18"].includes(v.id)) };
     session.openings.set("v01", "What rooms do you have and what do they cost?");
     await session.runCrowd("before");
     rejectNext = true;
@@ -104,8 +147,16 @@ test("a scripted run maps to one trace per visitor with agent, model and tool sp
   }
   const { spans, events } = envelopeItems(captureDir);
   const roots = spans.filter((s) => s.attributes["sentry.op"] === "wind_tunnel.visitor");
-  assert.equal(roots.length, 4);
-  assert.equal(new Set(roots.map((r) => r.trace_id)).size, 4);
+  assert.equal(roots.length, 6);
+  assert.equal(new Set(roots.map((r) => r.trace_id)).size, 6);
+  const rootOfTrace = new Map(roots.map((r) => [r.trace_id, r]));
+  for (const span of spans.filter((s) => rootOfTrace.has(s.trace_id))) {
+    const owner = rootOfTrace.get(span.trace_id);
+    for (const key of ["wt.visitor_id", "wt.run_label", "user.id"]) assert.equal(span.attributes[key], owner.attributes[key], `${span.name} ${key}`);
+    if (span !== owner) assert.ok(spans.some((s) => s.span_id === span.parent_span_id && s.trace_id === span.trace_id), span.name);
+    const conversation = span.attributes["gen_ai.conversation.id"];
+    if (conversation) assert.equal(conversation, `wt_test_${owner.attributes["wt.run_label"]}_${owner.attributes["wt.visitor_id"]}`);
+  }
   for (const span of roots) assert.ok(span.attributes["wt.final_status"] && span.attributes["wt.finding_kinds"]);
 
   const byId = new Map(spans.map((s) => [s.span_id, s]));
@@ -128,7 +179,7 @@ test("a scripted run maps to one trace per visitor with agent, model and tool sp
   }
 
   const conversations = new Set(spans.map((s) => s.attributes["gen_ai.conversation.id"]).filter(Boolean));
-  assert.equal(conversations.size, 4);
+  assert.equal(conversations.size, 6);
   const siteAgent = "tidewhistle_assistant";
   for (const span of spans.filter((s) => s.attributes["gen_ai.conversation.id"])) assert.equal(span.attributes["gen_ai.agent.name"], siteAgent);
   const agents = new Set(spans.map((s) => s.attributes["gen_ai.agent.name"]).filter(Boolean));

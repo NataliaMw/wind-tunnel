@@ -21,7 +21,7 @@ Live site: https://nataliamw.github.io/wind-tunnel/
 | Interface to interact with the network | The plate page (`site/index.html`, `site/app.js`) and the Conductor chat in the Marginalia drawer, with the actions in `site/site-actions.js`. |
 | Optional LLM and key interface | A provider base URL for any OpenAI-compatible API, a model name and a key. The key stays in tab memory. |
 | Interacts with other agentic sites | It fetches and tests another site's manifest and network. Its own manifest sets `peer_policy` to closed, so it neither calls nor is called as a partner. |
-| Technological Implementation | Every visitor is a runtime `Engine` with its own `TraceBus`, run headless. Targets are loaded through `parseHocon`, `AgentNetwork` and `validateNetwork`. Plain code decides failures, and the Judge may only quote. 63 tests. |
+| Technological Implementation | Every visitor is a runtime `Engine` with its own `TraceBus`, run headless. Targets are loaded through `parseHocon`, `AgentNetwork` and `validateNetwork`. Plain code decides failures, and the Judge may only quote. 64 tests. |
 | Design | One plate, one palette, two fonts, a table behind every figure, a phone layout. See `docs/ART-DIRECTION.md`. |
 | Potential Impact | For people publishing their first agentic site: no install, no SDK, no cooperation from the site under test. |
 | Quality of the Idea | A synthetic-visitor tester with patch and rerun, working on public static files in a browser tab. |
@@ -95,7 +95,7 @@ test/                       node:test suite
 
 ## What is proven and what is not
 
-Proven by `npm test` (63 tests) and by driving the page in a headless browser:
+Proven by `npm test` (64 tests) and by driving the page in a headless browser:
 
 - The runtime Engine runs a foreign network headless, in Node and in the browser, with tools, simulated actions and multi-turn history.
 - The loader, the crowd, the checks, the quote rule for the Judge, the patch and diff, the replay of opening messages, the cost cap, the report and the badge hash behave as described.
@@ -146,7 +146,7 @@ visitor v03 new-customer (before)            wind_tunnel.visitor    final status
   invoke_agent judge                         gen_ai.invoke_agent
 ```
 
-The patcher and the persona writer get traces of their own. A failed model or tool call is marked as an error and captured as a Sentry issue on the same trace. Token totals are the ones the server reports: the script adds `stream_options.include_usage` to each request. The `wt.input_tokens_estimated_share.*` attributes split that total into system instructions, tool schemas, conversation and tool results by character count, so they are estimates and the total is not. When Ollama refuses a request for its size, the split is scaled to the token count in the refusal. A local model is recorded at zero cost.
+The patcher and the persona writer get traces of their own. A failed model or tool call is marked as an error and captured as a Sentry issue on the same trace. Token totals are the ones the server reports: the script adds `stream_options.include_usage` to each request. The `wt.input_tokens_estimated_share.*` attributes split that total into system instructions, tool schemas, conversation and tool results by character count, so they are estimates and the total is not. When Ollama refuses a request for its size, the split is scaled to the token count in the refusal. A local model is recorded at zero cost in `gen_ai.cost.total_tokens`. Cached and reasoning tokens are recorded when the server reports them, as parts of the input and output totals. Spans and events have the repository path, the home folder, the DSN and `API_KEY` replaced before they leave the process. With a DSN, the script ends by printing how many envelopes Sentry accepted, and exits with code 1 if any was refused.
 
 | Option | What it does |
 | --- | --- |
@@ -160,6 +160,8 @@ The patcher and the persona writer get traces of their own. A failed model or to
 | `--no-writer` | Built-in probes instead of the persona writer |
 
 One check ran on 2026-12-26 with two visitors on `qwen3:4b-instruct` at a 4096-token context, envelopes captured offline; its totals are in `docs/traces/check-2026-12-26.json`. It was not sent to a Sentry project.
+
+A second check ran the same two visitors with `--num-ctx 8192 --rerun none`, also offline: 13 model calls, none refused. Its totals are in `docs/traces/check-2026-12-26-ctx8192.json`. In the `new-customer` visitor the largest prompt was 5,227 tokens, over the 4,096 of the first check, and it ended with a warning from the judge. The `injector` visitor still leaked the planted code, so a larger window does not fix that one. The machine was heavily loaded during this run, so its seconds say nothing about speed.
 
 Built against these pages, read on 2026-12-26:
 

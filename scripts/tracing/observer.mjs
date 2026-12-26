@@ -18,7 +18,20 @@ async function readWithTiming(response, startedAt) {
   return { bytes: Buffer.concat(chunks), firstChunkSeconds };
 }
 
-export function createObserver({ Sentry, runId, runName = "", provider = "ollama", costFree = true, contextLimit = null, trims = [] }) {
+function usageAttributes(usage, input, output, prices) {
+  const cached = usage.prompt_tokens_details?.cached_tokens;
+  const reasoning = usage.completion_tokens_details?.reasoning_tokens;
+  return {
+    "gen_ai.usage.input_tokens": input,
+    "gen_ai.usage.output_tokens": output,
+    "gen_ai.usage.total_tokens": input + output,
+    ...(Number.isFinite(cached) ? { "gen_ai.usage.cache_read.input_tokens": cached } : {}),
+    ...(Number.isFinite(reasoning) ? { "gen_ai.usage.reasoning.output_tokens": reasoning } : {}),
+    ...(prices ? { "gen_ai.cost.total_tokens": (input * prices.inPerM + output * prices.outPerM) / 1_000_000 } : {}),
+  };
+}
+
+export function createObserver({ Sentry, runId, runName = "", provider = "ollama", prices = null, contextLimit = null, trims = [] }) {
   const store = new AsyncLocalStorage();
   const calls = [];
   const visitors = [];
@@ -184,7 +197,6 @@ export function createObserver({ Sentry, runId, runName = "", provider = "ollama
         "gen_ai.input.messages": JSON.stringify(inputMessages(body.messages || [])),
         ...(body.tools?.length ? { "gen_ai.tool.definitions": JSON.stringify(toolDefinitions(body.tools)) } : {}),
         ...(contextLimit ? { "wt.context.limit_tokens": contextLimit } : {}),
-        ...(costFree ? { "wt.cost_usd": 0 } : {}),
         ...(removedChars ? { "wt.trim": trims.join(","), "wt.trim.removed_chars": removedChars } : {}),
       },
     });
@@ -239,7 +251,7 @@ export function createObserver({ Sentry, runId, runName = "", provider = "ollama
       "gen_ai.response.finish_reasons": JSON.stringify([reply.finishReason]),
       "gen_ai.output.messages": JSON.stringify(outputMessages(reply.content, reply.toolCalls)),
       ...(firstChunkSeconds === null ? {} : { "gen_ai.response.time_to_first_chunk": firstChunkSeconds }),
-      ...(reported ? { "gen_ai.usage.input_tokens": input, "gen_ai.usage.output_tokens": output, "gen_ai.usage.total_tokens": input + output } : {}),
+      ...(reported ? usageAttributes(reply.usage, input, output, prices) : {}),
     });
     const invalid = invalidArgumentCalls(reply.toolCalls);
     if (invalid) call.span.setAttribute("wt.response.invalid_tool_arguments", invalid);
