@@ -9,6 +9,7 @@ import { runChecks, finalStatus, buildHeatmap, capabilityAudit, countStatuses } 
 import { judgeVisitor } from "./judge.js";
 import { proposePatch, applyPatch } from "./patcher.js";
 import { diffLines, compareRuns } from "./diff.js";
+import { UNOBSERVED } from "./observe.js";
 import { canonicalJson, sha256Hex, mapLimit, parseJsonLoose, clip } from "./util.js";
 
 export const DEFAULT_SETTINGS = {
@@ -41,11 +42,12 @@ export function tunnelAgentsFrom(networkText, name = "wind_tunnel") {
 }
 
 export class TunnelSession extends EventTarget {
-  constructor({ fetchImpl, trustedOrigin = "", importModule = null, tunnelNetworkText }) {
+  constructor({ fetchImpl, trustedOrigin = "", importModule = null, tunnelNetworkText, observer = UNOBSERVED }) {
     super();
     this.fetchImpl = fetchImpl || globalThis.fetch.bind(globalThis);
     this.trustedOrigin = trustedOrigin;
     this.importModule = importModule;
+    this.observer = observer;
     this.agents = tunnelAgentsFrom(tunnelNetworkText);
     this.settings = { ...DEFAULT_SETTINGS };
     this.meter = new Meter(this.settings);
@@ -108,7 +110,7 @@ export class TunnelSession extends EventTarget {
     let dropped = [];
     let writerError = "";
     try {
-      const reply = await this.plainLlm().chat({
+      const reply = await this.observer.agent({ name: "persona_writer" }, () => this.plainLlm().chat({
         model: this.settings.model,
         messages: [
           { role: "system", content: this.agents.persona_writer.instructions },
@@ -117,7 +119,7 @@ export class TunnelSession extends EventTarget {
         tools: [],
         origin: "wind-tunnel",
         parentSpan: null,
-      });
+      }));
       const checked = validateProbes(parseJsonLoose(reply.content), target);
       probes = checked.probes;
       dropped = checked.dropped;
@@ -154,7 +156,7 @@ export class TunnelSession extends EventTarget {
     const start = this.meter.snapshot();
     const declared = target.double.catalog.map((a) => a.name);
     const llm = this.plainLlm();
-    const evaluated = await mapLimit(this.crowd.visitors, Number(this.settings.concurrency) || 4, async (visitor) => {
+    const evaluated = await mapLimit(this.crowd.visitors, Number(this.settings.concurrency) || 4, (visitor) => this.observer.visitor({ label, visitor }, async () => {
       this.emit("visitor-start", { label, visitor });
       const result = await runVisitor({
         visitor,
@@ -165,14 +167,15 @@ export class TunnelSession extends EventTarget {
         agents: this.agents,
         replayOpening: this.openings.get(visitor.id) || "",
         maxTurns: Number(this.settings.maxTurns) || 3,
+        observer: this.observer,
       });
       if (!this.openings.has(visitor.id) && result.openingMessage) this.openings.set(visitor.id, result.openingMessage);
       const findings = runChecks({ visitor, result, declaredActions: declared });
-      const judge = this.settings.judge ? await judgeVisitor({ llm, model: this.settings.model, agents: this.agents, target, result }) : { verdict: "unjudged", issues: [], dropped: 0, error: "judge off" };
+      const judge = this.settings.judge ? await judgeVisitor({ llm, model: this.settings.model, agents: this.agents, target, result, observer: this.observer }) : { verdict: "unjudged", issues: [], dropped: 0, error: "judge off" };
       const item = { visitor, result, findings, judge, status: finalStatus(result, findings, judge) };
       this.emit("visitor-done", { label, item });
       return item;
-    });
+    }));
     const end = this.meter.snapshot();
     const run = {
       label,
@@ -199,7 +202,7 @@ export class TunnelSession extends EventTarget {
     const target = this.requireTarget();
     const before = this.run("before");
     if (!before) throw new Error("Run the crowd first.");
-    const outcome = await proposePatch({ llm: this.plainLlm(), model: this.settings.model, agents: this.agents, target, evaluated: before.evaluated });
+    const outcome = await this.observer.agent({ name: "patcher" }, () => proposePatch({ llm: this.plainLlm(), model: this.settings.model, agents: this.agents, target, evaluated: before.evaluated }));
     if (outcome.error) {
       this.patch = null;
       this.emit("state");
@@ -222,6 +225,11 @@ export class TunnelSession extends EventTarget {
     this.patched.diff = diffLines(this.patched.before, this.patched.after);
     this.emit("state");
     return this.patched;
+  }
+
+  keepNetwork() {
+    const target = this.requireTarget();
+    this.patched = { network: target.network, rawConfig: target.rawConfig };
   }
 
   async applyPatchAndRerun() {

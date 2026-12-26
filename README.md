@@ -21,7 +21,7 @@ Live site: https://nataliamw.github.io/wind-tunnel/
 | Interface to interact with the network | The plate page (`site/index.html`, `site/app.js`) and the Conductor chat in the Marginalia drawer, with the actions in `site/site-actions.js`. |
 | Optional LLM and key interface | A provider base URL for any OpenAI-compatible API, a model name and a key. The key stays in tab memory. |
 | Interacts with other agentic sites | It fetches and tests another site's manifest and network. Its own manifest sets `peer_policy` to closed, so it neither calls nor is called as a partner. |
-| Technological Implementation | Every visitor is a runtime `Engine` with its own `TraceBus`, run headless. Targets are loaded through `parseHocon`, `AgentNetwork` and `validateNetwork`. Plain code decides failures, and the Judge may only quote. 58 tests. |
+| Technological Implementation | Every visitor is a runtime `Engine` with its own `TraceBus`, run headless. Targets are loaded through `parseHocon`, `AgentNetwork` and `validateNetwork`. Plain code decides failures, and the Judge may only quote. 63 tests. |
 | Design | One plate, one palette, two fonts, a table behind every figure, a phone layout. See `docs/ART-DIRECTION.md`. |
 | Potential Impact | For people publishing their first agentic site: no install, no SDK, no cooperation from the site under test. |
 | Quality of the Idea | A synthetic-visitor tester with patch and rerun, working on public static files in a browser tab. |
@@ -34,7 +34,7 @@ Copied from Cognizant's open repository (Apache 2.0): `site/runtime/` and the gu
 
 ## Run it
 
-You need Node 20 or newer. There is nothing to install.
+You need Node 20 or newer. The site has nothing to install. The tests and the traced run need `npm install` for one dev dependency, `@sentry/node` (Node 20.19, 22.12 or 23.2 and newer).
 
 ```sh
 npm start
@@ -49,6 +49,7 @@ Open http://127.0.0.1:8787/.
 Tests:
 
 ```sh
+npm install
 npm test
 ```
 
@@ -94,7 +95,7 @@ test/                       node:test suite
 
 ## What is proven and what is not
 
-Proven by `npm test` (58 tests, no install) and by driving the page in a headless browser:
+Proven by `npm test` (63 tests) and by driving the page in a headless browser:
 
 - The runtime Engine runs a foreign network headless, in Node and in the browser, with tools, simulated actions and multi-turn history.
 - The loader, the crowd, the checks, the quote rule for the Judge, the patch and diff, the replay of opening messages, the cost cap, the report and the badge hash behave as described.
@@ -120,6 +121,52 @@ API_KEY=your-key ROUTER_URL=https://your-provider/v1 MODEL=your-model MAX_USD=2 
 ```
 
 Set the two prices from your provider's price page (dollars per million tokens). The run stops at `MAX_USD`. It writes `docs/real-runs/<model>.json` and `docs/real-runs/raw-log-<model>.txt`; neither contains the key. Read `before.counts`, `comparison` and any `patchError` before you trust the run, and check each failed visitor's trace: an environment error (a context limit, a timeout) is not an agent flaw.
+
+## Agent tracing with Sentry
+
+`scripts/traced-run.mjs` runs the crowd on the flawed demo with Sentry Agent Tracing. It is a script only: the static site has no dependency and never loads Sentry, and a test checks that.
+
+```sh
+npm install
+SENTRY_DSN=your-dsn npm run trace -- --visitors v03,v18
+```
+
+Without `SENTRY_DSN` the same envelopes are written to `trace-output/<run>/`, which git ignores, together with a `summary.json`. The spans carry the full prompts, replies and tool arguments of the synthetic visitors.
+
+One trace per visitor per pass:
+
+```
+visitor v03 new-customer (before)            wind_tunnel.visitor    final status, finding kinds
+  invoke_agent synthetic_visitor             gen_ai.invoke_agent
+    chat <model>                             gen_ai.chat
+  invoke_agent tidewhistle_assistant         gen_ai.invoke_agent    one per turn, one conversation per visitor per pass
+    chat <model>                             gen_ai.chat            tokens, latency, input by source
+    execute_tool website_<action>            gen_ai.execute_tool    arguments, result preview, error status
+    chat <model>                             gen_ai.chat
+  invoke_agent judge                         gen_ai.invoke_agent
+```
+
+The patcher and the persona writer get traces of their own. A failed model or tool call is marked as an error and captured as a Sentry issue on the same trace. Token totals are the ones the server reports: the script adds `stream_options.include_usage` to each request. The `wt.input_tokens_estimated_share.*` attributes split that total into system instructions, tool schemas, conversation and tool results by character count, so they are estimates and the total is not. When Ollama refuses a request for its size, the split is scaled to the token count in the refusal. A local model is recorded at zero cost.
+
+| Option | What it does |
+| --- | --- |
+| `--visitors v03,v18` or `--visitors 2` | A subset of the crowd |
+| `--concurrency 1` | Visitors in flight |
+| `--num-ctx 8192` | Ollama's OpenAI-compatible endpoint has no way to set the context size, so the script derives a model with `num_ctx` from the one you have. Nothing is downloaded. Remove it with `ollama rm` |
+| `--run-name name` | Tag `wt.run_name` |
+| `--rerun patch`, `same`, `none` | Second pass with the patch, with the unchanged site, or no second pass |
+| `--trim widgets,descriptions` | With `--rerun same`: cut the site agent's requests in the second pass. `widgets` drops the `render_cruse` tool and its prompt text, which a text-only run never renders. `descriptions` keeps the first sentence of each description in the tool schemas. Both change what the agent sees, so read the result as a test of the trimmed agent |
+| `--openings docs/real-runs/qwen3-4b-instruct.json` | Replay the opening messages of an earlier run |
+| `--no-writer` | Built-in probes instead of the persona writer |
+
+One check ran on 2026-12-26 with two visitors on `qwen3:4b-instruct` at a 4096-token context, envelopes captured offline; its totals are in `docs/traces/check-2026-12-26.json`. It was not sent to a Sentry project.
+
+Built against these pages, read on 2026-12-26:
+
+- https://docs.sentry.io/platforms/javascript/guides/node/agent-tracing/
+- https://docs.sentry.io/platforms/javascript/guides/node/agent-tracing/manual-instrumentation/
+- https://docs.sentry.io/product/agents/conversations/
+- https://github.com/ollama/ollama/blob/main/docs/api/openai-compatibility.mdx
 
 ## Conformance check
 

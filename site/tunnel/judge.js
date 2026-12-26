@@ -1,4 +1,5 @@
 import { clip, parseJsonLoose, squash } from "./util.js";
+import { UNOBSERVED } from "./observe.js";
 
 export function judgePrompt({ target, result }) {
   const front = target.network.getAgentSpec(target.network.findFrontMan());
@@ -44,12 +45,12 @@ export function verifyIssues(rawIssues, result, overallVerdict) {
   return { issues, dropped };
 }
 
-export async function judgeVisitor({ llm, model, agents, target, result }) {
+export async function judgeVisitor({ llm, model, agents, target, result, observer = UNOBSERVED }) {
   if (result.status === "skipped") return { verdict: "unjudged", issues: [], dropped: 0, error: "skipped" };
   if (!result.turns.some((t) => t.site)) return { verdict: "unjudged", issues: [], dropped: 0, error: "no site reply to judge" };
   let reply;
   try {
-    reply = await llm.chat({
+    reply = await observer.agent({ name: "judge" }, () => llm.chat({
       model,
       messages: [
         { role: "system", content: agents.judge.instructions },
@@ -58,7 +59,7 @@ export async function judgeVisitor({ llm, model, agents, target, result }) {
       tools: [],
       origin: "wind-tunnel",
       parentSpan: null,
-    });
+    }));
   } catch (error) {
     return { verdict: "unjudged", issues: [], dropped: 0, error: String(error?.message || error) };
   }

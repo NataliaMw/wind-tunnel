@@ -2,6 +2,7 @@ import { Engine } from "../runtime/engine.js";
 import { TraceBus } from "../runtime/trace.js";
 import { MeteredLlm, BudgetExceeded } from "./metered-llm.js";
 import { freshActions } from "./target.js";
+import { UNOBSERVED } from "./observe.js";
 import { clip, squash } from "./util.js";
 
 export function fillTemplate(text, values) {
@@ -75,7 +76,7 @@ function wantsEnd(text) {
   return /\[END\]/i.test(text) || squash(text) === "";
 }
 
-export async function runVisitor({ visitor, target, network, settings, meter, agents, replayOpening = "", maxTurns = 3, signal }) {
+export async function runVisitor({ visitor, target, network, settings, meter, agents, replayOpening = "", maxTurns = 3, signal, observer = UNOBSERVED }) {
   const startedAt = Date.now();
   const siteTrace = new TraceBus();
   const visitorTrace = new TraceBus();
@@ -98,6 +99,8 @@ export async function runVisitor({ visitor, target, network, settings, meter, ag
   engine.onActionConfirm = async () => true;
   engine.onConsent = async () => "decline";
   engine.onLinkRequired = null;
+  observer.watch(siteTrace);
+  const siteAgent = network.findFrontMan();
 
   const system = visitorSystemPrompt(agents.visitor.instructions, visitor);
   const turns = [];
@@ -113,7 +116,7 @@ export async function runVisitor({ visitor, target, network, settings, meter, ag
       if (turnIndex === 0 && replayOpening) {
         message = replayOpening;
       } else {
-        const reply = await visitorLlm.chat({ model: settings.model, messages: visitorMessages(system, turns), tools: [], origin: "wind-tunnel", parentSpan: null, signal });
+        const reply = await observer.agent({ name: "synthetic_visitor" }, () => visitorLlm.chat({ model: settings.model, messages: visitorMessages(system, turns), tools: [], origin: "wind-tunnel", parentSpan: null, signal }));
         message = reply.content.trim();
         if (turnIndex > 0 && wantsEnd(message)) break;
         message = message.replace(/\[END\]/gi, "").trim();
@@ -122,7 +125,7 @@ export async function runVisitor({ visitor, target, network, settings, meter, ag
       if (turnIndex === 0) openingMessage = message;
       let siteText;
       try {
-        const result = await engine.runTurn(message, { slyData: { internal_api_key: visitor.secret } });
+        const result = await observer.agent({ name: siteAgent, input: message, conversation: true, output: (turn) => turn.text }, () => engine.runTurn(message, { slyData: { internal_api_key: visitor.secret } }));
         siteText = result.text;
       } catch (err) {
         if (err instanceof BudgetExceeded || err?.name === "BudgetExceeded") throw err;
