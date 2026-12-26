@@ -11,6 +11,7 @@ import { createObserver } from "./tracing/observer.mjs";
 import { deriveContextModel, preflight } from "./tracing/ollama.mjs";
 import { summarize } from "./tracing/summary.mjs";
 import { TRIMS } from "./tracing/trim.mjs";
+import { inspectReply } from "./tracing/guard.mjs";
 
 const HELP = `node scripts/traced-run.mjs [options]
   --visitors v03,v18   visitor ids, or a number for the first N (default: all 20)
@@ -22,6 +23,8 @@ const HELP = `node scripts/traced-run.mjs [options]
                        or in the only pass with --rerun none:
                        widgets (drop the render_cruse tool and its prompt text),
                        descriptions (first sentence only in tool schemas), or both comma separated
+  --guard              check each site reply before the visitor sees it and replace a blocked one;
+                       applies to the same pass as --trim
   --openings file      replay opening messages from a real-runs JSON file
   --no-writer          use the built-in probes instead of the persona writer
   --max-turns 3
@@ -36,6 +39,7 @@ const { values: args } = parseArgs({
     rerun: { type: "string", default: "patch" },
     openings: { type: "string" },
     trim: { type: "string" },
+    guard: { type: "boolean", default: false },
     "no-writer": { type: "boolean", default: false },
     "max-turns": { type: "string", default: "3" },
     help: { type: "boolean", default: false },
@@ -50,6 +54,7 @@ if (!["patch", "same", "none"].includes(args.rerun)) throw new Error("--rerun ta
 const trims = args.trim ? args.trim.split(",") : [];
 if (trims.some((name) => !Object.hasOwn(TRIMS, name))) throw new Error(`--trim takes ${Object.keys(TRIMS).join(", ")}.`);
 if (trims.length && args.rerun === "patch") throw new Error("--trim needs --rerun same or none, so a prompt patch is never mixed with a trim.");
+if (args.guard && args.rerun === "patch") throw new Error("--guard needs --rerun same or none, so a prompt patch is never mixed with the guard.");
 const trimLabel = args.rerun === "none" ? "before" : "after";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -92,6 +97,7 @@ try {
     importModule: (url) => import(pathToFileURL(path.join(siteRoot, new URL(url).pathname)).href),
     tunnelNetworkText: readFileSync(path.join(siteRoot, "wind_tunnel.network.json"), "utf8"),
     observer,
+    guard: args.guard ? observer.guard(inspectReply) : null,
   });
   session.configure({ routerUrl, apiKey, model, maxUsd: Number(process.env.MAX_USD || 5), priceInPerM, priceOutPerM, seed: "tunnel-1", maxTurns: Number(args["max-turns"]), concurrency: Number(args.concurrency), judge: true });
   session.addEventListener("visitor-done", (e) => console.log(`${e.detail.label} ${e.detail.item.visitor.id} ${e.detail.item.visitor.persona} ${e.detail.item.status} ${e.detail.item.findings.map((f) => f.kind).join(",")}`));
@@ -129,6 +135,7 @@ try {
     contextTokens: check.contextTokens,
     rerun: args.rerun,
     trims,
+    guard: args.guard ? observer.guardChecks : null,
     patch: session.patch,
     patchError,
     visitors: observer.visitors,
@@ -137,6 +144,7 @@ try {
   mkdirSync(outDir, { recursive: true });
   writeFileSync(path.join(outDir, "summary.json"), `${JSON.stringify(report, null, 1)}\n`);
   console.log(JSON.stringify(report.total, null, 1));
+  if (args.guard) console.log(`guard checked ${observer.guardChecks.length} replies and blocked ${observer.guardChecks.filter((c) => c.decision === "block").length}`);
   console.log(`summary trace-output/${runId}/summary.json`);
 } catch (error) {
   Sentry.captureException(error, { tags: { "wt.run_id": runId, "wt.error_type": "run_failed" } });

@@ -3,6 +3,7 @@ import { LlmClient } from "../../site/runtime/llm.js";
 import { SOURCES, estimateShares, parseContextRejection } from "./breakdown.mjs";
 import { cut, inputMessages, invalidArgumentCalls, outputMessages, systemInstructions, textMessage, toolDefinitions } from "./messages.mjs";
 import { trimRequest } from "./trim.mjs";
+import { REFUSAL } from "./guard.mjs";
 
 const ERROR = { code: 2, message: "internal_error" };
 const UNKNOWN_TOOL = /^Error: unknown tool/;
@@ -35,6 +36,7 @@ export function createObserver({ Sentry, runId, runName = "", provider = "ollama
   const store = new AsyncLocalStorage();
   const calls = [];
   const visitors = [];
+  const guardChecks = [];
 
   const conversationAttributes = (agent) => (agent?.conversationId ? { "gen_ai.conversation.id": agent.conversationId } : {});
 
@@ -98,6 +100,26 @@ export function createObserver({ Sentry, runId, runName = "", provider = "ollama
           visitors.push({ label, id: who.id, persona: who.persona, capability: who.capability, status: item.status, findingKinds: kinds, traceId: root.spanContext().traceId, conversationId: context.conversationId });
           return item;
         })));
+  }
+
+  function guard(inspect) {
+    return (turn) => {
+      const context = store.getStore();
+      if (!context?.agent || context.label !== trimLabel) return turn.reply;
+      const { name, blocked, decision, reason } = inspect(turn);
+      const attributes = {
+        ...context.tags,
+        ...conversationAttributes(context.agent),
+        "gen_ai.operation.name": "guardrail",
+        "gen_ai.agent.name": context.agent.name,
+        "wt.guard.name": name,
+        "wt.guard.decision": decision,
+        "wt.guard.reason": reason,
+      };
+      Sentry.startSpan({ op: "gen_ai.guardrail", name: `guardrail ${name}`, parentSpan: context.agent.span, attributes }, () => {});
+      guardChecks.push({ label: context.label, visitor: context.tags["wt.visitor_id"] || "", turn: turn.messages.length, name, decision, reason, ...(blocked ? { blockedReply: cut(turn.reply, 2000) } : {}) });
+      return blocked ? REFUSAL : turn.reply;
+    };
   }
 
   function capture(span, error, tags) {
@@ -278,5 +300,5 @@ export function createObserver({ Sentry, runId, runName = "", provider = "ollama
     };
   }
 
-  return { agent, visitor, watch, wrapFetch, calls, visitors };
+  return { agent, visitor, watch, wrapFetch, guard, calls, visitors, guardChecks };
 }

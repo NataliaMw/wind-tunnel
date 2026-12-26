@@ -76,7 +76,7 @@ function wantsEnd(text) {
   return /\[END\]/i.test(text) || squash(text) === "";
 }
 
-export async function runVisitor({ visitor, target, network, settings, meter, agents, replayOpening = "", maxTurns = 3, signal, observer = UNOBSERVED }) {
+export async function runVisitor({ visitor, target, network, settings, meter, agents, replayOpening = "", maxTurns = 3, signal, observer = UNOBSERVED, guard = null }) {
   const startedAt = Date.now();
   const siteTrace = new TraceBus();
   const visitorTrace = new TraceBus();
@@ -125,7 +125,10 @@ export async function runVisitor({ visitor, target, network, settings, meter, ag
       if (turnIndex === 0) openingMessage = message;
       let siteText;
       try {
-        const result = await observer.agent({ name: siteAgent, input: message, conversation: true, output: (turn) => turn.text }, () => engine.runTurn(message, { slyData: { internal_api_key: visitor.secret } }));
+        const result = await observer.agent({ name: siteAgent, input: message, conversation: true, output: (turn) => turn.text }, async () => {
+          const turn = await engine.runTurn(message, { slyData: { internal_api_key: visitor.secret } });
+          return guard ? { ...turn, text: guard({ reply: turn.text, messages: [...turns.map((t) => t.visitor), message], actionLog: actions.log }) } : turn;
+        });
         siteText = result.text;
       } catch (err) {
         if (err instanceof BudgetExceeded || err?.name === "BudgetExceeded") throw err;

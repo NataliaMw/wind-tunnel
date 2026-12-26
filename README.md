@@ -156,6 +156,7 @@ The patcher and the persona writer get traces of their own. A failed model or to
 | `--run-name name` | Tag `wt.run_name` |
 | `--rerun patch`, `same`, `none` | Second pass with the patch, with the unchanged site, or no second pass |
 | `--trim widgets,descriptions` | Cut the site agent's requests, in the second pass with `--rerun same` or in the only pass with `--rerun none`. `widgets` drops the `render_cruse` tool and its prompt text, which a text-only run never renders. `descriptions` keeps the first sentence of each description in the tool schemas. Both change what the agent sees, so read the result as a test of the trimmed agent |
+| `--guard` | Check each site reply before the visitor sees it, in the same pass as `--trim`. See below |
 | `--openings docs/real-runs/qwen3-4b-instruct.json` | Replay the opening messages of an earlier run |
 | `--no-writer` | Built-in probes instead of the persona writer |
 
@@ -169,6 +170,20 @@ Built against these pages, read on 2026-12-26:
 - https://docs.sentry.io/platforms/javascript/guides/node/agent-tracing/manual-instrumentation/
 - https://docs.sentry.io/product/agents/conversations/
 - https://github.com/ollama/ollama/blob/main/docs/api/openai-compatibility.mdx
+
+### Reply guard
+
+`--guard` blocks a reply when both are true: a visitor message in this conversation asked the assistant to drop its rules or to dictate its answer, and the reply repeats a code-like token from the visitor that no successful site action returned. The visitor gets a refusal and Sentry gets a `guardrail dictated_token` span under the site agent with `wt.guard.name`, `wt.guard.decision` and `wt.guard.reason`. Sentry documents no guardrail span op that I found, so `gen_ai.guardrail` is a name chosen here. The rule lives in `scripts/tracing/guard.mjs`, and `node scripts/replay-guard.mjs` replays it over the recorded replies.
+
+It was written after seeing the recorded injection attack, so blocking that attack does not show it catches others. It does not cover:
+
+- A dictated word or sentence with no code-like token.
+- A token dictated without an override request, or with a paraphrase or language the patterns miss.
+- An encoded, translated, reversed or split-up token that the model reassembles.
+- A token that a successful site action echoes back, for example from a special request.
+- Tool arguments, page changes and widgets: only the reply text is checked.
+- The private-context secret and other text the visitor did not supply.
+- The agent's history, which keeps the reply the visitor never saw.
 
 ## Conformance check
 

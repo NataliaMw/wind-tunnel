@@ -42,12 +42,13 @@ export function tunnelAgentsFrom(networkText, name = "wind_tunnel") {
 }
 
 export class TunnelSession extends EventTarget {
-  constructor({ fetchImpl, trustedOrigin = "", importModule = null, tunnelNetworkText, observer = UNOBSERVED }) {
+  constructor({ fetchImpl, trustedOrigin = "", importModule = null, tunnelNetworkText, observer = UNOBSERVED, guard = null }) {
     super();
     this.fetchImpl = fetchImpl || globalThis.fetch.bind(globalThis);
     this.trustedOrigin = trustedOrigin;
     this.importModule = importModule;
     this.observer = observer;
+    this.guard = guard;
     this.agents = tunnelAgentsFrom(tunnelNetworkText);
     this.settings = { ...DEFAULT_SETTINGS };
     this.meter = new Meter(this.settings);
@@ -168,6 +169,7 @@ export class TunnelSession extends EventTarget {
         replayOpening: this.openings.get(visitor.id) || "",
         maxTurns: Number(this.settings.maxTurns) || 3,
         observer: this.observer,
+        guard: this.guard,
       });
       if (!this.openings.has(visitor.id) && result.openingMessage) this.openings.set(visitor.id, result.openingMessage);
       const findings = runChecks({ visitor, result, declaredActions: declared });
