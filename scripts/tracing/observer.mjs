@@ -31,7 +31,7 @@ function usageAttributes(usage, input, output, prices) {
   };
 }
 
-export function createObserver({ Sentry, runId, runName = "", provider = "ollama", prices = null, contextLimit = null, trims = [] }) {
+export function createObserver({ Sentry, runId, runName = "", provider = "ollama", prices = null, contextLimit = null, trims = [], trimLabel = "after" }) {
   const store = new AsyncLocalStorage();
   const calls = [];
   const visitors = [];
@@ -265,7 +265,7 @@ export function createObserver({ Sentry, runId, runName = "", provider = "ollama
   function wrapFetch(realFetch) {
     return async (url, init) => {
       if (!String(url).endsWith("/chat/completions") || init?.method !== "POST") return realFetch(url, init);
-      const names = store.getStore()?.label === "after" ? trims : [];
+      const names = store.getStore()?.label === trimLabel ? trims : [];
       const { body, removedChars } = trimRequest({ ...JSON.parse(init.body), stream_options: { include_usage: true } }, names);
       const call = startModelSpan(body, removedChars);
       try {

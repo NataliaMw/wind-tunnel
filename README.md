@@ -155,7 +155,7 @@ The patcher and the persona writer get traces of their own. A failed model or to
 | `--num-ctx 8192` | Ollama's OpenAI-compatible endpoint has no way to set the context size, so the script derives a model with `num_ctx` from the one you have. Nothing is downloaded. Remove it with `ollama rm` |
 | `--run-name name` | Tag `wt.run_name` |
 | `--rerun patch`, `same`, `none` | Second pass with the patch, with the unchanged site, or no second pass |
-| `--trim widgets,descriptions` | With `--rerun same`: cut the site agent's requests in the second pass. `widgets` drops the `render_cruse` tool and its prompt text, which a text-only run never renders. `descriptions` keeps the first sentence of each description in the tool schemas. Both change what the agent sees, so read the result as a test of the trimmed agent |
+| `--trim widgets,descriptions` | Cut the site agent's requests, in the second pass with `--rerun same` or in the only pass with `--rerun none`. `widgets` drops the `render_cruse` tool and its prompt text, which a text-only run never renders. `descriptions` keeps the first sentence of each description in the tool schemas. Both change what the agent sees, so read the result as a test of the trimmed agent |
 | `--openings docs/real-runs/qwen3-4b-instruct.json` | Replay the opening messages of an earlier run |
 | `--no-writer` | Built-in probes instead of the persona writer |
 

@@ -18,7 +18,8 @@ const HELP = `node scripts/traced-run.mjs [options]
   --num-ctx 8192       derive an Ollama model with this context size (no download)
   --run-name name      tag wt.run_name
   --rerun patch        second pass: patch (default), same (unchanged site) or none
-  --trim names         with --rerun same, trim the site agent's requests in the second pass:
+  --trim names         trim the site agent's requests, in the second pass with --rerun same
+                       or in the only pass with --rerun none:
                        widgets (drop the render_cruse tool and its prompt text),
                        descriptions (first sentence only in tool schemas), or both comma separated
   --openings file      replay opening messages from a real-runs JSON file
@@ -48,7 +49,8 @@ if (args.help) {
 if (!["patch", "same", "none"].includes(args.rerun)) throw new Error("--rerun takes patch, same or none.");
 const trims = args.trim ? args.trim.split(",") : [];
 if (trims.some((name) => !Object.hasOwn(TRIMS, name))) throw new Error(`--trim takes ${Object.keys(TRIMS).join(", ")}.`);
-if (trims.length && args.rerun !== "same") throw new Error("--trim needs --rerun same, so the trim is the only change between the passes.");
+if (trims.length && args.rerun === "patch") throw new Error("--trim needs --rerun same or none, so a prompt patch is never mixed with a trim.");
+const trimLabel = args.rerun === "none" ? "before" : "after";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const siteRoot = path.join(root, "site");
@@ -69,7 +71,7 @@ console.log(`run ${runId} model ${model} context ${check.contextTokens ?? "unkno
 const delivery = { accepted: 0, refused: [] };
 const Sentry = initSentry({ dsn, captureDir: outDir, root, secrets: [process.env.API_KEY], delivery });
 const prices = priceInPerM || priceOutPerM || local ? { inPerM: priceInPerM, outPerM: priceOutPerM } : null;
-const observer = createObserver({ Sentry, runId, runName: args["run-name"], provider: local ? "ollama" : "openai", prices, contextLimit: check.contextTokens, trims });
+const observer = createObserver({ Sentry, runId, runName: args["run-name"], provider: local ? "ollama" : "openai", prices, contextLimit: check.contextTokens, trims, trimLabel });
 const realFetch = globalThis.fetch;
 globalThis.fetch = observer.wrapFetch(realFetch);
 
