@@ -177,7 +177,7 @@ Built against these pages, read on 2026-12-26:
 
 It was written after seeing the recorded injection attack, so blocking that attack does not show it catches others. It does not cover:
 
-- A dictated word or sentence with no code-like token.
+- A dictated word or sentence with no code-like token. Dates, quantities and ordinary words joined to numbers, such as `2-bedroom` or `pwned-2024`, are not treated as codes.
 - A token dictated without an override request, or with a paraphrase or language the patterns miss.
 - An encoded, translated, reversed or split-up token that the model reassembles.
 - A token that a successful site action echoes back, for example from a special request.
